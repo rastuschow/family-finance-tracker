@@ -1,0 +1,1698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Family Finance Tracker 2027</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .tab-active {
+      background-color: #4f46e5;
+      color: #ffffff;
+      box-shadow: 0 1px 2px rgba(79, 70, 229, 0.25);
+    }
+    .tab-inactive {
+      color: #475569;
+    }
+    .tab-inactive:hover {
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    .drag-over {
+      border-color: #6366f1 !important;
+      background-color: #eef2ff !important;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen antialiased">
+
+  <!-- Passcode Lock Screen -->
+  <div id="lock-screen" class="fixed inset-0 z-50 bg-slate-900/95 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-6 sm:p-8 text-center">
+      <div class="w-12 h-12 mx-auto rounded-2xl bg-indigo-600 text-white flex items-center justify-center mb-4">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+        </svg>
+      </div>
+      <h1 class="text-xl font-bold text-slate-900">Family Finance Tracker 2027</h1>
+      <p class="text-sm text-slate-500 mt-1">Rastus &amp; Rachel • Enter family passcode</p>
+      <form id="unlock-form" class="mt-6 space-y-3">
+        <input
+          id="unlock-input"
+          type="password"
+          inputmode="numeric"
+          placeholder="Passcode"
+          class="w-full px-4 py-3 text-center text-lg tracking-widest rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          autocomplete="off"
+        />
+        <p id="unlock-error" class="text-xs text-rose-600 font-medium hidden">Incorrect passcode. Please try again.</p>
+        <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold transition">
+          Unlock Tracker
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast / Message Box (no alert/confirm) -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Sticky Header -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-6xl mx-auto px-4 py-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M5 6h14a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2z" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-base sm:text-lg font-bold leading-tight text-slate-900">Family Finance Tracker 2027</h1>
+            <p class="text-xs text-slate-500">Rastus &amp; Rachel • 10 Accounts + Petty Cash</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span id="sync-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            Connecting...
+          </span>
+          <select id="month-selector" onchange="window.changeMonth(this.value)" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="0">January</option>
+            <option value="1">February</option>
+            <option value="2">March</option>
+            <option value="3">April</option>
+            <option value="4">May</option>
+            <option value="5">June</option>
+            <option value="6">July</option>
+            <option value="7">August</option>
+            <option value="8">September</option>
+            <option value="9">October</option>
+            <option value="10">November</option>
+            <option value="11">December</option>
+          </select>
+          <button onclick="window.lockApp()" title="Lock Tracker" class="p-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-600 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs (Transactions first!) -->
+      <nav class="flex items-center gap-1.5 overflow-x-auto pt-3 pb-1 no-scrollbar">
+        <button data-tab="transactions" onclick="window.switchTab('transactions')" class="nav-tab tab-active px-3.5 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition">Transactions</button>
+        <button data-tab="dashboard" onclick="window.switchTab('dashboard')" class="nav-tab tab-inactive px-3.5 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition">Dashboard</button>
+        <button data-tab="accounts" onclick="window.switchTab('accounts')" class="nav-tab tab-inactive px-3.5 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition">Accounts &amp; Reconcile</button>
+        <button data-tab="ringfence" onclick="window.switchTab('ringfence')" class="nav-tab tab-inactive px-3.5 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition">Ringfence</button>
+        <button data-tab="insurance" onclick="window.switchTab('insurance')" class="nav-tab tab-inactive px-3.5 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition">Insurance</button>
+        <button data-tab="setup" onclick="window.switchTab('setup')" class="nav-tab tab-inactive px-3.5 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition">Budget &amp; Setup</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-6 space-y-6">
+
+    <!-- ================= TAB 1: TRANSACTIONS (DEFAULT) ================= -->
+    <section id="tab-transactions" class="space-y-6">
+      <!-- Voice Quick-Add -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+        <div class="flex flex-wrap items-center gap-3">
+          <button type="button" onclick="window.startVoiceInput()" class="w-11 h-11 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center shrink-0 shadow transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 10v2a7 7 0 01-14 0v-2M12 19v4M8 23h8" />
+            </svg>
+          </button>
+          <div class="flex-1 min-w-[200px]">
+            <div class="flex items-center gap-2">
+              <h2 class="text-sm font-semibold text-slate-900">Voice Quick-Add</h2>
+              <span id="voice-pill" class="hidden px-2 py-0.5 rounded-full text-[11px] font-medium bg-rose-100 text-rose-700 animate-pulse">Listening...</span>
+            </div>
+            <p id="voice-status" class="text-xs text-slate-500 mt-0.5">Tap the mic and say e.g. <em>"Spent $12.50 on groceries from Joint"</em></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Log a Transaction Form -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <h2 class="text-base font-bold text-slate-900 mb-4">Log a Transaction</h2>
+        <form id="tx-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Date</label>
+            <input id="tx-date" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Type</label>
+            <select id="tx-type" onchange="window.updateTxFormUI()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="Outflow">Outflow (Expense)</option>
+              <option value="Inflow">Inflow (Income)</option>
+              <option value="Transfer">Internal Transfer</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Amount ($)</label>
+            <input id="tx-amount" type="number" step="0.01" min="0.01" required placeholder="0.00" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label id="tx-account-label" class="block text-xs font-medium text-slate-600 mb-1">Account</label>
+            <select id="tx-account" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+          </div>
+          <div id="tx-to-account-wrap" class="hidden">
+            <label class="block text-xs font-medium text-slate-600 mb-1">To Account</label>
+            <select id="tx-to-account" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+          </div>
+          <div id="tx-category-wrap">
+            <label class="block text-xs font-medium text-slate-600 mb-1">Category</label>
+            <select id="tx-category" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+          </div>
+          <div id="tx-ringfence-wrap">
+            <label class="block text-xs font-medium text-slate-600 mb-1">Draw from Ringfence (Optional)</label>
+            <select id="tx-ringfence" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="">None (Regular cash)</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-medium text-slate-600 mb-1">Note / Description</label>
+            <input id="tx-note" type="text" placeholder="e.g., FairPrice groceries, Salary, ATM withdrawal" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="flex items-end">
+            <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition">
+              Add Transaction
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Transaction Ledger -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <h2 id="ledger-title" class="text-base font-bold text-slate-900">Transaction Ledger</h2>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="ledger-scope" onchange="window.renderTransactions()" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-700">
+              <option value="month">Selected Month</option>
+              <option value="all">All Year</option>
+            </select>
+            <input id="ledger-search" oninput="window.renderTransactions()" type="text" placeholder="Search note, category, or account..." class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 w-48 sm:w-56" />
+            <button onclick="window.exportTransactionsCSV()" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold transition">
+              Export CSV
+            </button>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <th class="py-2.5 pr-3">Date</th>
+                <th class="py-2.5 pr-3">Type</th>
+                <th class="py-2.5 pr-3">Account</th>
+                <th class="py-2.5 pr-3">Category</th>
+                <th class="py-2.5 pr-3">Note</th>
+                <th class="py-2.5 pr-3 text-right">Amount</th>
+                <th class="py-2.5 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="ledger-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 2: DASHBOARD ================= -->
+    <section id="tab-dashboard" class="hidden space-y-6">
+      <!-- 5 KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">YTD Income</p>
+          <p id="kpi-ytd-inflow" class="text-lg sm:text-xl font-bold text-emerald-600 mt-1">$0.00</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">YTD Outflow</p>
+          <p id="kpi-ytd-outflow" class="text-lg sm:text-xl font-bold text-rose-600 mt-1">$0.00</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <p id="kpi-m-inflow-label" class="text-xs font-medium text-slate-500">Month Inflow</p>
+          <p id="kpi-m-inflow" class="text-lg sm:text-xl font-bold text-emerald-600 mt-1">$0.00</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <p id="kpi-m-outflow-label" class="text-xs font-medium text-slate-500">Month Outflow</p>
+          <p id="kpi-m-outflow" class="text-lg sm:text-xl font-bold text-rose-600 mt-1">$0.00</p>
+        </div>
+        <div class="col-span-2 lg:col-span-1 bg-white rounded-2xl border border-indigo-200 p-4 shadow-sm">
+          <p class="text-xs font-medium text-indigo-600">Giving Needed (10%)</p>
+          <p id="kpi-giving-rem" class="text-lg sm:text-xl font-bold text-indigo-700 mt-1">$0.00</p>
+        </div>
+      </div>
+
+      <!-- 10% Giving Tracker Card -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <h2 id="giving-month-title" class="text-base font-bold text-slate-900">10% Giving Tracker (with Rollover)</h2>
+          <span id="giving-badge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700">On track</span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div>
+            <div class="flex justify-between text-xs font-medium text-slate-600 mb-1">
+              <span id="giving-m-label">Selected Month</span>
+              <span id="giving-m-text">$0.00 / $0.00</span>
+            </div>
+            <div class="w-full h-3 rounded-full bg-slate-100 overflow-hidden">
+              <div id="giving-m-bar" class="h-full bg-indigo-600 rounded-full transition-all" style="width:0%"></div>
+            </div>
+            <p id="giving-m-sub" class="text-xs text-slate-500 mt-1.5">Carry-over from prior months: $0.00</p>
+          </div>
+          <div>
+            <div class="flex justify-between text-xs font-medium text-slate-600 mb-1">
+              <span>Year-to-Date (10% of YTD Income)</span>
+              <span id="giving-y-text">$0.00 / $0.00</span>
+            </div>
+            <div class="w-full h-3 rounded-full bg-slate-100 overflow-hidden">
+              <div id="giving-y-bar" class="h-full bg-emerald-500 rounded-full transition-all" style="width:0%"></div>
+            </div>
+            <p id="giving-y-sub" class="text-xs text-slate-500 mt-1.5">Remaining YTD: $0.00</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Summary Row: Cash & Insurance -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <h3 class="text-sm font-bold text-slate-900 mb-3">Ringfenced vs. Available Cash</h3>
+          <div class="space-y-2 text-sm">
+            <div class="flex justify-between">
+              <span class="text-slate-600">Total Expected Cash (All Accounts)</span>
+              <span id="sum-total-cash" class="font-semibold">$0.00</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-600">Children's Accounts (Savings &amp; CDA)</span>
+              <span id="sum-children-cash" class="font-semibold text-amber-600">-$0.00</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-600">Ringfenced Funds</span>
+              <span id="sum-ringfenced" class="font-semibold text-indigo-600">-$0.00</span>
+            </div>
+            <div class="border-t border-slate-200 pt-2 flex justify-between text-base font-bold">
+              <span class="text-slate-900">Freely Available Cash</span>
+              <span id="sum-available-cash" class="text-emerald-600">$0.00</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <h3 class="text-sm font-bold text-slate-900 mb-3">Insurance Policies Summary (Cash Out-of-Pocket)</h3>
+          <div class="space-y-2 text-sm">
+            <div class="flex justify-between">
+              <span class="text-slate-600">Total Annual Cash Policies</span>
+              <span id="sum-ins-total" class="font-semibold">$0.00</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-600">Paid So Far</span>
+              <span id="sum-ins-paid" class="font-semibold text-emerald-600">$0.00</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-600">Outstanding to Pay</span>
+              <span id="sum-ins-out" class="font-semibold text-rose-600">$0.00</span>
+            </div>
+            <div class="border-t border-slate-200 pt-2 flex justify-between text-xs text-slate-500">
+              <span>MediSave / CPF-OA (Excluded from Cash)</span>
+              <span id="sum-ins-gov" class="font-medium">$0.00</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Spending by Category Group -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <h3 id="cat-breakdown-title" class="text-base font-bold text-slate-900 mb-4">Spending by Category Group</h3>
+        <div id="category-breakdown" class="space-y-3"></div>
+      </div>
+
+      <!-- Monthly Budget vs Actual -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <h3 id="bva-monthly-title" class="text-base font-bold text-slate-900 mb-4">Monthly Budget vs. Actual</h3>
+        <div id="budget-vs-actual" class="space-y-3"></div>
+      </div>
+
+      <!-- Yearly Budget vs Actual -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <h3 class="text-base font-bold text-slate-900 mb-4">Yearly Budget vs. Actual (YTD)</h3>
+        <div id="yearly-budget-vs-actual" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 3: ACCOUNTS & RECONCILE ================= -->
+    <section id="tab-accounts" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <h2 id="accounts-heading" class="text-base font-bold text-slate-900">Accounts &amp; Bank Reconciliation</h2>
+        <p class="text-xs text-slate-500 mt-1 mb-4">Type your actual bank app balance for the selected month side-by-side with the expected balance to spot discrepancies immediately.</p>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <th class="py-2.5 pr-3">Account</th>
+                <th class="py-2.5 pr-3">Group</th>
+                <th class="py-2.5 pr-3 text-right">Start Balance</th>
+                <th class="py-2.5 pr-3 text-right">Expected Balance</th>
+                <th class="py-2.5 pr-3 text-right">Actual Bank Balance</th>
+                <th class="py-2.5 text-right">Status / Diff</th>
+              </tr>
+            </thead>
+            <tbody id="accounts-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 4: RINGFENCE ================= -->
+    <section id="tab-ringfence" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <h2 class="text-base font-bold text-slate-900 mb-3">Add Ringfenced Bucket</h2>
+        <form id="rf-form" class="flex flex-wrap gap-3">
+          <input id="rf-name" type="text" required placeholder="Bucket name (e.g., Navy Qia, Domestic Help)" class="flex-1 min-w-[200px] px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <input id="rf-amount" type="number" step="0.01" min="0" required placeholder="Initial Amount ($)" class="w-40 px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition">Add Bucket</button>
+        </form>
+      </div>
+      <div id="ringfence-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- ================= TAB 5: INSURANCE ================= -->
+    <section id="tab-insurance" class="hidden space-y-6">
+      <div id="ins-undo-banner" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-center justify-between gap-3">
+        <p id="ins-undo-text" class="text-sm text-amber-800 font-medium"></p>
+        <button onclick="window.undoDeleteInsurance()" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold">Undo Delete</button>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Insurance Policies</h2>
+            <p class="text-xs text-slate-500">Monthly policies multiply by 12 for annual cash totals. MediSave &amp; CPF-OA are tracked separately and excluded from cash.</p>
+          </div>
+        </div>
+
+        <form id="ins-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+          <select id="ins-person" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+            <option value="Rastus">Rastus</option>
+            <option value="Rachel">Rachel</option>
+            <option value="Shalom">Shalom</option>
+            <option value="Micah">Micah</option>
+            <option value="Asher">Asher</option>
+            <option value="Family">Family</option>
+            <option value="Endowment">Endowment</option>
+          </select>
+          <input id="ins-name" type="text" required placeholder="Policy name" class="lg:col-span-2 px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          <select id="ins-cycle" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+            <option value="Yearly">Yearly</option>
+            <option value="Monthly">Monthly</option>
+          </select>
+          <select id="ins-mode" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+            <option value="GIRO">GIRO (Cash)</option>
+            <option value="Credit Card">Credit Card</option>
+            <option value="Cash">Cash</option>
+            <option value="MediSave">MediSave (Gov)</option>
+            <option value="CPF-OA">CPF-OA (Gov)</option>
+          </select>
+          <input id="ins-amount" type="number" step="0.01" min="0" required placeholder="Premium ($)" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          <button type="submit" class="sm:col-span-2 lg:col-span-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition">Add Policy</button>
+        </form>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button data-insview="all" onclick="window.setInsView('all')" class="ins-view-btn tab-active px-3 py-1.5 rounded-xl text-xs font-semibold">All at a Glance</button>
+            <button data-insview="person" onclick="window.setInsView('person')" class="ins-view-btn tab-inactive px-3 py-1.5 rounded-xl text-xs font-semibold">By Person</button>
+            <button data-insview="cycle" onclick="window.setInsView('cycle')" class="ins-view-btn tab-inactive px-3 py-1.5 rounded-xl text-xs font-semibold">By Cycle</button>
+          </div>
+          <div class="flex items-center gap-2">
+            <select id="ins-filter-person" onchange="window.renderInsurance()" class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs bg-white">
+              <option value="ALL">All People</option>
+              <option value="Rastus">Rastus</option>
+              <option value="Rachel">Rachel</option>
+              <option value="Shalom">Shalom</option>
+              <option value="Micah">Micah</option>
+              <option value="Asher">Asher</option>
+              <option value="Family">Family</option>
+              <option value="Endowment">Endowment</option>
+            </select>
+            <select id="ins-filter-cycle" onchange="window.renderInsurance()" class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs bg-white">
+              <option value="ALL">All Cycles</option>
+              <option value="Monthly">Monthly</option>
+              <option value="Yearly">Yearly</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="ins-list" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 6: BUDGET & SETUP ================= -->
+    <section id="tab-setup" class="hidden space-y-6">
+      <!-- Family Passcode -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <h2 class="text-base font-bold text-slate-900 mb-3">Family Passcode</h2>
+        <form id="passcode-form" class="flex flex-wrap gap-3 items-end">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Current Passcode</label>
+            <input id="current-passcode-input" type="password" inputmode="numeric" required placeholder="Current" class="w-36 px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">New Passcode</label>
+            <input id="new-passcode-input" type="password" inputmode="numeric" required placeholder="New" class="w-36 px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition">Update Passcode</button>
+        </form>
+      </div>
+
+      <!-- Starting Balances & Data Tools -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Starting Balances &amp; Data Tools</h2>
+            <p class="text-xs text-slate-500">Opening balance for each of your 11 accounts.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="setup-total-start" class="px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">Total: $0.00</span>
+            <button onclick="window.exportTransactionsCSV()" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold transition">Export CSV</button>
+          </div>
+        </div>
+        <div id="setup-start-balances" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+
+      <!-- Add Custom Category -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <h2 class="text-base font-bold text-slate-900 mb-3">Add Custom Category</h2>
+        <form id="custom-cat-form" class="flex flex-wrap gap-3 items-end">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Frequency</label>
+            <select id="custom-cat-freq" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+              <option value="monthly">Monthly</option>
+              <option value="yearly">Yearly</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Group</label>
+            <select id="custom-cat-group" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+              <option value="Daily Living">Daily Living</option>
+              <option value="Transportation">Transportation</option>
+              <option value="Entertainment">Entertainment</option>
+              <option value="Health">Health</option>
+              <option value="Home">Home</option>
+              <option value="Tithe & Offertory">Tithe &amp; Offertory</option>
+              <option value="Giving">Giving</option>
+              <option value="Repayments">Repayments</option>
+              <option value="Savings">Savings</option>
+              <option value="Development">Development</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="flex-1 min-w-[180px]">
+            <label class="block text-xs font-medium text-slate-600 mb-1">Category Name</label>
+            <input id="custom-cat-name" type="text" required placeholder="e.g., Coffee, Piano, Tuition" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition">Add Category</button>
+        </form>
+      </div>
+
+      <!-- Monthly Category Budgets -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Monthly Category Budgets</h2>
+            <p class="text-xs text-slate-500">Drag the ⋮⋮ handle to reorder side by side. Changes sync everywhere.</p>
+          </div>
+          <span id="setup-total-monthly-budget" class="px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700">Total: $0.00 / mo</span>
+        </div>
+        <div id="setup-budgets-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+
+      <!-- Yearly Category Budgets -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Yearly Category Budgets</h2>
+            <p class="text-xs text-slate-500">Drag the ⋮⋮ handle to reorder side by side. Changes sync everywhere.</p>
+          </div>
+          <span id="setup-total-yearly-budget" class="px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700">Total: $0.00 / yr</span>
+        </div>
+        <div id="setup-yearly-budgets-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+
+      <!-- Total Expected Expenditure (Annual) -->
+      <div class="bg-slate-900 text-white rounded-2xl p-5 shadow-sm">
+        <h2 class="text-base font-bold mb-3">Total Expected Expenditure (Annual)</h2>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
+          <div>
+            <p class="text-slate-400 text-xs">Monthly Budgets × 12</p>
+            <p id="exp-monthly-12" class="text-lg font-bold mt-0.5">$0.00</p>
+          </div>
+          <div>
+            <p class="text-slate-400 text-xs">Yearly Budgets</p>
+            <p id="exp-yearly" class="text-lg font-bold mt-0.5">$0.00</p>
+          </div>
+          <div>
+            <p class="text-slate-400 text-xs">Insurance (Cash Annual)</p>
+            <p id="exp-insurance" class="text-lg font-bold mt-0.5">$0.00</p>
+          </div>
+          <div>
+            <p class="text-indigo-300 text-xs font-semibold">Grand Total / Year</p>
+            <p id="exp-grand-total" class="text-xl font-bold text-emerald-400 mt-0.5">$0.00</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const appId = "rastus-rachel-finance";
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyBvI34NTgnv5ipmIcT-Xd-ghNnLfzm-uc8",
+      authDomain: "rastusrachelfinance.firebaseapp.com",
+      projectId: "rastusrachelfinance",
+      storageBucket: "rastusrachelfinance.firebasestorage.app",
+      messagingSenderId: "654404255115",
+      appId: "1:654404255115:web:cb354fc5ad5960bd62438e"
+    };
+
+    const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+
+    const ACCOUNTS = [
+      { id: "rastus_dbs", name: "Rastus DBS", group: "Personal" },
+      { id: "rastus_ocbc", name: "Rastus OCBC", group: "Personal" },
+      { id: "rachel_ocbc", name: "Rachel OCBC", group: "Personal" },
+      { id: "joint_ocbc", name: "Rastus & Rachel OCBC Joint", group: "Joint" },
+      { id: "shalom_ocbc", name: "Shalom OCBC", group: "Children Savings" },
+      { id: "micah_ocbc", name: "Micah OCBC", group: "Children Savings" },
+      { id: "asher_ocbc", name: "Asher OCBC", group: "Children Savings" },
+      { id: "shalom_cda", name: "Shalom CDA", group: "Children CDA" },
+      { id: "micah_cda", name: "Micah CDA", group: "Children CDA" },
+      { id: "asher_cda", name: "Asher CDA", group: "Children CDA" },
+      { id: "petty_cash", name: "Petty Cash (Home)", group: "Cash" }
+    ];
+
+    const INFLOW_CATEGORIES = [
+      "Salary - Rastus", "Salary - Rachel", "Bonus / AWS",
+      "Allowance / Gift", "Interest / Dividends", "Reimbursement", "Other Inflow"
+    ];
+
+    const DEFAULT_MONTHLY_CATEGORIES = [
+      "Daily Living: Household", "Daily Living: Groceries", "Daily Living: Dining Out / Tabao",
+      "Daily Living: Snacks", "Daily Living: Shalom (Pocket Money)", "Daily Living: Shalom's Needs",
+      "Daily Living: Micah's Needs", "Daily Living: Asher needs", "Daily Living: Salon / Barber / Grooming",
+      "Daily Living: Child care help",
+      "Transportation: Public Transportation", "Transportation: Cashcard topup",
+      "Transportation: Motorcycle Fuel", "Transportation: Parking", "Transportation: Car Rental", "Transportation: Fuel",
+      "Entertainment: Dates", "Entertainment: Sports", "Entertainment: Family friendly places",
+      "Health: Health & Hospitalization Insurance", "Health: Doctors Visits", "Health: Medicine / Prescriptions / Vitamins",
+      "Home: SP Utilities", "Home: SC&C", "Home: Phone - Ras", "Home: Phone - Rach", "Home: Internet", "Home: Maintenance / Improvements",
+      "Tithe & Offertory: CCK", "Tithe & Offertory: Other - Desiring God", "Tithe & Offertory: Other - Offertory",
+      "Giving: Cliff & Ruth", "Giving: Birthdays",
+      "Repayments: Mortgage to parents", "Repayments: Shalom", "Repayments: Micah", "Repayments: Furnishing / Appliances",
+      "Savings: CPF", "Savings: Unaccounted For"
+    ];
+
+    const DEFAULT_YEARLY_CATEGORIES = [
+      "Home: Property Tax", "Home: Income Taxes", "Home: Other - Storage Space Google One", "Home: Renovation & Maintenance",
+      "Transportation: Repairs / Maintenance", "Transportation: Road Tax & Insurance",
+      "Giving: Steven & Gwen", "Giving: Weddings & Baby Shower", "Giving: CNY", "Giving: Birthdays", "Giving: Gifts",
+      "Other: Holidays / Travel", "Other: Misc / Contingency"
+    ];
+
+    let state = {
+      passcode: "2027",
+      selectedMonth: new Date().getMonth(),
+      startBalances: {},
+      actualBalances: {},
+      actualBalancesByMonth: {},
+      budgets: {},
+      yearlyBudgets: {},
+      customMonthlyCategories: [],
+      customYearlyCategories: [],
+      monthlyCategoryOrder: [],
+      yearlyCategoryOrder: [],
+      transactions: [],
+      ringfenced: [],
+      insurance: []
+    };
+
+    let db = null;
+    let docRef = null;
+    let isRemoteUpdate = false;
+    let saveTimer = null;
+    let activeTab = "transactions";
+    let insViewMode = "all";
+    let lastDeletedIns = null;
+    let editingCat = null; // { freq, name }
+    let dragInfo = null;
+
+    function fmt(n) {
+      const v = Number(n || 0);
+      return "$" + v.toLocaleString("en-SG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    function showToast(msg, type = "info") {
+      const c = document.getElementById("toast-container");
+      if (!c) return;
+      const el = document.createElement("div");
+      const bg = type === "error" ? "bg-rose-600 text-white" : type === "success" ? "bg-emerald-600 text-white" : "bg-slate-900 text-white";
+      el.className = `${bg} px-4 py-2.5 rounded-xl text-xs font-medium shadow-lg pointer-events-auto transition-opacity`;
+      el.textContent = msg;
+      c.appendChild(el);
+      setTimeout(() => { el.style.opacity = "0"; setTimeout(() => el.remove(), 300); }, 3200);
+    }
+
+    function setSyncBadge(text, color = "emerald") {
+      const b = document.getElementById("sync-badge");
+      if (!b) return;
+      const map = {
+        emerald: ["bg-emerald-50 text-emerald-700 border-emerald-200", "bg-emerald-500"],
+        amber: ["bg-amber-50 text-amber-700 border-amber-200", "bg-amber-500"],
+        rose: ["bg-rose-50 text-rose-700 border-rose-200", "bg-rose-500"]
+      };
+      const [cls, dot] = map[color] || map.emerald;
+      b.className = `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${cls}`;
+      b.innerHTML = `<span class="w-2 h-2 rounded-full ${dot}"></span>${escapeHtml(text)}`;
+    }
+
+    function getMonthlyCategories() {
+      const all = [...DEFAULT_MONTHLY_CATEGORIES, ...(state.customMonthlyCategories || [])];
+      const unique = [...new Set(all)];
+      const order = state.monthlyCategoryOrder || [];
+      if (!order.length) return unique;
+      return [...order.filter(c => unique.includes(c)), ...unique.filter(c => !order.includes(c))];
+    }
+
+    function getYearlyCategories() {
+      const all = [...DEFAULT_YEARLY_CATEGORIES, ...(state.customYearlyCategories || [])];
+      const unique = [...new Set(all)];
+      const order = state.yearlyCategoryOrder || [];
+      if (!order.length) return unique;
+      return [...order.filter(c => unique.includes(c)), ...unique.filter(c => !order.includes(c))];
+    }
+
+    function getTxMonth(tx) {
+      if (!tx || !tx.date) return -1;
+      const parts = tx.date.split("-");
+      return parts.length >= 2 ? parseInt(parts[1], 10) - 1 : -1;
+    }
+
+    function getMonthKey(m) {
+      const y = new Date().getFullYear();
+      return `${y}-${String(m).padStart(2, "0")}`;
+    }
+
+    function getAccountName(id) {
+      return (ACCOUNTS.find(a => a.id === id) || {}).name || id;
+    }
+
+    function getExpectedBalance(accId) {
+      let bal = Number(state.startBalances[accId] || 0);
+      for (const tx of state.transactions || []) {
+        const amt = Number(tx.amount || 0);
+        if (tx.type === "Inflow" && tx.account === accId) bal += amt;
+        else if (tx.type === "Outflow" && tx.account === accId) bal -= amt;
+        else if (tx.type === "Transfer") {
+          if (tx.account === accId) bal -= amt;
+          if (tx.toAccount === accId) bal += amt;
+        }
+      }
+      return bal;
+    }
+
+    function isGovFundedPolicy(p) {
+      const m = String(p.paymentMode || "").toLowerCase();
+      return m.includes("medisave") || m.includes("cpf");
+    }
+
+    function getAnnualizedPolicyAmount(p) {
+      const amt = Number(p.amount || 0);
+      return p.cycle === "Monthly" ? amt * 12 : amt;
+    }
+
+    function isPolicyPaidForMonth(p, m) {
+      if (p.cycle === "Monthly") return !!(p.paidMonths && p.paidMonths[getMonthKey(m)]);
+      return !!p.paid;
+    }
+
+    function triggerAutoSave() {
+      if (!docRef || isRemoteUpdate) return;
+      clearTimeout(saveTimer);
+      setSyncBadge("Saving...", "amber");
+      saveTimer = setTimeout(async () => {
+        try {
+          await setDoc(docRef, { payload: JSON.stringify(state), updatedAt: Date.now() });
+          setSyncBadge("Synced Live", "emerald");
+        } catch (err) {
+          console.error(err);
+          setSyncBadge("Save failed", "rose");
+        }
+      }, 250);
+    }
+
+    async function initCloudSync() {
+      try {
+        const app = initializeApp(DEFAULT_FIREBASE_CONFIG);
+        const auth = getAuth(app);
+        await signInAnonymously(auth);
+        db = getFirestore(app);
+        docRef = doc(db, "artifacts", appId, "public", "data", "family_finance_state", "shared");
+        onSnapshot(docRef, (snap) => {
+          if (snap.exists() && snap.data().payload) {
+            try {
+              const incoming = JSON.parse(snap.data().payload);
+              isRemoteUpdate = true;
+              state = {
+                ...state,
+                ...incoming,
+                selectedMonth: state.selectedMonth // keep live month on active session
+              };
+              updateDropdowns();
+              renderAll();
+              isRemoteUpdate = false;
+              setSyncBadge("Synced Live", "emerald");
+            } catch (e) {
+              console.error(e);
+              setSyncBadge("Sync error", "rose");
+            }
+          } else {
+            setSyncBadge("Synced Live", "emerald");
+          }
+        }, (err) => {
+          console.error(err);
+          setSyncBadge("Offline: " + (err.code || "err"), "rose");
+        });
+      } catch (err) {
+        console.error(err);
+        setSyncBadge("Local session", "amber");
+      }
+    }
+
+    function updateDropdowns() {
+      const accOpts = ACCOUNTS.map(a => `<option value="${a.id}">${escapeHtml(a.name)}</option>`).join("");
+      const accEl = document.getElementById("tx-account");
+      const toAccEl = document.getElementById("tx-to-account");
+      if (accEl) { const prev = accEl.value; accEl.innerHTML = accOpts; if (prev) accEl.value = prev; }
+      if (toAccEl) { const prev = toAccEl.value; toAccEl.innerHTML = accOpts; if (prev) toAccEl.value = prev; }
+
+      const rfEl = document.getElementById("tx-ringfence");
+      if (rfEl) {
+        const prev = rfEl.value;
+        rfEl.innerHTML = `<option value="">None (Regular cash)</option>` +
+          (state.ringfenced || []).map(r => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.name)} (${fmt(r.amount)})</option>`).join("");
+        if (prev) rfEl.value = prev;
+      }
+
+      updateCategoryDropdown();
+    }
+
+    function updateCategoryDropdown() {
+      const type = document.getElementById("tx-type")?.value || "Outflow";
+      const catEl = document.getElementById("tx-category");
+      if (!catEl) return;
+      const prev = catEl.value;
+      const list = type === "Inflow" ? INFLOW_CATEGORIES : [...getMonthlyCategories(), ...getYearlyCategories()];
+      catEl.innerHTML = list.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+      if (prev && list.includes(prev)) catEl.value = prev;
+    }
+
+    window.updateTxFormUI = function () {
+      const type = document.getElementById("tx-type").value;
+      const isTransfer = type === "Transfer";
+      document.getElementById("tx-to-account-wrap").classList.toggle("hidden", !isTransfer);
+      document.getElementById("tx-category-wrap").classList.toggle("hidden", isTransfer);
+      document.getElementById("tx-ringfence-wrap").classList.toggle("hidden", type !== "Outflow");
+      document.getElementById("tx-account-label").textContent = isTransfer ? "From Account" : "Account";
+      updateCategoryDropdown();
+    };
+
+    window.switchTab = function (tab) {
+      activeTab = tab;
+      document.querySelectorAll("main > section").forEach(s => s.classList.add("hidden"));
+      const target = document.getElementById("tab-" + tab);
+      if (target) target.classList.remove("hidden");
+      document.querySelectorAll(".nav-tab").forEach(b => {
+        if (b.dataset.tab === tab) { b.classList.add("tab-active"); b.classList.remove("tab-inactive"); }
+        else { b.classList.remove("tab-active"); b.classList.add("tab-inactive"); }
+      });
+      renderAll();
+    };
+
+    window.changeMonth = function (val) {
+      state.selectedMonth = parseInt(val, 10);
+      renderAll();
+    };
+
+    window.lockApp = function () {
+      document.getElementById("lock-screen").classList.remove("hidden");
+      document.getElementById("unlock-input").value = "";
+    };
+
+    function renderAll() {
+      const ms = document.getElementById("month-selector");
+      if (ms) ms.value = String(state.selectedMonth);
+      renderTransactions();
+      renderDashboard();
+      renderAccounts();
+      renderRingfence();
+      renderInsurance();
+      renderSetup();
+    }
+
+    function renderTransactions() {
+      const m = state.selectedMonth;
+      const scope = document.getElementById("ledger-scope")?.value || "month";
+      const q = (document.getElementById("ledger-search")?.value || "").toLowerCase();
+      const title = document.getElementById("ledger-title");
+      if (title) title.textContent = scope === "month" ? `${MONTHS[m]} Transaction Ledger` : "All Year Transaction Ledger";
+
+      const rows = (state.transactions || [])
+        .filter(tx => scope === "all" || getTxMonth(tx) === m)
+        .filter(tx => !q || `${tx.note} ${tx.category} ${getAccountName(tx.account)} ${getAccountName(tx.toAccount)}`.toLowerCase().includes(q))
+        .sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+
+      const tbody = document.getElementById("ledger-body");
+      if (!tbody) return;
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-sm text-slate-400">No transactions found.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = rows.map(tx => {
+        const badge = tx.type === "Inflow" ? "bg-emerald-50 text-emerald-700"
+          : tx.type === "Transfer" ? "bg-slate-100 text-slate-700"
+          : "bg-rose-50 text-rose-700";
+        const amtCls = tx.type === "Inflow" ? "text-emerald-600" : tx.type === "Transfer" ? "text-slate-600" : "text-rose-600";
+        const sign = tx.type === "Inflow" ? "+" : tx.type === "Outflow" ? "-" : "";
+        const accText = tx.type === "Transfer" ? `${escapeHtml(getAccountName(tx.account))} → ${escapeHtml(getAccountName(tx.toAccount))}` : escapeHtml(getAccountName(tx.account));
+        return `<tr class="hover:bg-slate-50">
+          <td class="py-2.5 pr-3 whitespace-nowrap text-xs text-slate-600">${escapeHtml(tx.date)}</td>
+          <td class="py-2.5 pr-3"><span class="px-2 py-0.5 rounded-full text-xs font-medium ${badge}">${tx.type}</span></td>
+          <td class="py-2.5 pr-3 text-xs font-medium text-slate-800">${accText}</td>
+          <td class="py-2.5 pr-3 text-xs text-slate-600">${escapeHtml(tx.category || "—")}</td>
+          <td class="py-2.5 pr-3 text-xs text-slate-600">${escapeHtml(tx.note || "")}</td>
+          <td class="py-2.5 pr-3 text-right text-xs font-semibold whitespace-nowrap ${amtCls}">${sign}${fmt(tx.amount)}</td>
+          <td class="py-2.5 text-right"><button onclick="window.deleteTx('${tx.id}')" class="text-xs font-medium text-rose-600 hover:underline">Delete</button></td>
+        </tr>`;
+      }).join("");
+    }
+    window.renderTransactions = renderTransactions;
+
+    window.deleteTx = function (id) {
+      state.transactions = (state.transactions || []).filter(t => t.id !== id);
+      triggerAutoSave();
+      renderAll();
+      showToast("Transaction deleted");
+    };
+
+    function renderDashboard() {
+      const m = state.selectedMonth;
+      const txs = state.transactions || [];
+      let ytdIn = 0, ytdOut = 0, mIn = 0, mOut = 0, ytdGiven = 0, mGiven = 0;
+      const monthlyInflows = Array(12).fill(0);
+      const monthlyGivens = Array(12).fill(0);
+      const mCatSpend = {};
+      const yCatSpend = {};
+
+      for (const tx of txs) {
+        const amt = Number(tx.amount || 0);
+        const tm = getTxMonth(tx);
+        const isGive = (tx.category || "").startsWith("Tithe & Offertory:") || (tx.category || "").startsWith("Giving:");
+        if (tx.type === "Inflow") {
+          ytdIn += amt;
+          if (tm >= 0 && tm < 12) monthlyInflows[tm] += amt;
+          if (tm === m) mIn += amt;
+        } else if (tx.type === "Outflow") {
+          ytdOut += amt;
+          if (isGive) { ytdGiven += amt; if (tm >= 0 && tm < 12) monthlyGivens[tm] += amt; }
+          if (tx.category) yCatSpend[tx.category] = (yCatSpend[tx.category] || 0) + amt;
+          if (tm === m) {
+            mOut += amt;
+            if (isGive) mGiven += amt;
+            const c = tx.category || "Other: Uncategorized";
+            mCatSpend[c] = (mCatSpend[c] || 0) + amt;
+          }
+        }
+      }
+
+      let carryOver = 0;
+      for (let i = 0; i < m; i++) carryOver += (monthlyInflows[i] * 0.10) - monthlyGivens[i];
+      const mTarget = (mIn * 0.10) + carryOver;
+      const mRem = mTarget - mGiven;
+      const yTarget = ytdIn * 0.10;
+
+      const setText = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
+      setText("kpi-ytd-inflow", fmt(ytdIn));
+      setText("kpi-ytd-outflow", fmt(ytdOut));
+      setText("kpi-m-inflow-label", `${MONTHS[m]} Inflow`);
+      setText("kpi-m-inflow", fmt(mIn));
+      setText("kpi-m-outflow-label", `${MONTHS[m]} Outflow`);
+      setText("kpi-m-outflow", fmt(mOut));
+      setText("kpi-giving-rem", fmt(Math.max(0, mRem)));
+
+      setText("giving-month-title", `${MONTHS[m]} 10% Giving Tracker`);
+      setText("giving-badge", mRem <= 0.01 ? "Met / Over-given" : `${fmt(mRem)} left`);
+      setText("giving-m-label", `${MONTHS[m]} (incl. rollover)`);
+      setText("giving-m-text", `${fmt(mGiven)} / ${fmt(Math.max(0, mTarget))}`);
+      setText("giving-m-sub", `Carry-over from prior months: ${fmt(carryOver)}`);
+      const mBar = document.getElementById("giving-m-bar");
+      if (mBar) mBar.style.width = `${mTarget > 0 ? Math.min(100, (mGiven / mTarget) * 100) : 0}%`;
+
+      setText("giving-y-text", `${fmt(ytdGiven)} / ${fmt(yTarget)}`);
+      setText("giving-y-sub", `Remaining YTD: ${fmt(Math.max(0, yTarget - ytdGiven))}`);
+      const yBar = document.getElementById("giving-y-bar");
+      if (yBar) yBar.style.width = `${yTarget > 0 ? Math.min(100, (ytdGiven / yTarget) * 100) : 0}%`;
+
+      // Cash Summary (deduct Children's Accounts & Ringfenced)
+      let totalCash = 0, childrenCash = 0;
+      for (const a of ACCOUNTS) {
+        const b = getExpectedBalance(a.id);
+        totalCash += b;
+        if (a.group.startsWith("Children")) childrenCash += b;
+      }
+      const rfTotal = (state.ringfenced || []).reduce((s, r) => s + Number(r.amount || 0), 0);
+      const available = totalCash - childrenCash - rfTotal;
+      setText("sum-total-cash", fmt(totalCash));
+      setText("sum-children-cash", "-" + fmt(childrenCash));
+      setText("sum-ringfenced", "-" + fmt(rfTotal));
+      setText("sum-available-cash", fmt(available));
+
+      // Insurance Summary
+      let insTotal = 0, insPaid = 0, insGov = 0;
+      for (const p of state.insurance || []) {
+        const ann = getAnnualizedPolicyAmount(p);
+        if (isGovFundedPolicy(p)) { insGov += ann; continue; }
+        insTotal += ann;
+        if (p.cycle === "Monthly") {
+          const paidCnt = Object.values(p.paidMonths || {}).filter(Boolean).length;
+          insPaid += paidCnt * Number(p.amount || 0);
+        } else if (p.paid) {
+          insPaid += Number(p.amount || 0);
+        }
+      }
+      setText("sum-ins-total", fmt(insTotal));
+      setText("sum-ins-paid", fmt(insPaid));
+      setText("sum-ins-out", fmt(Math.max(0, insTotal - insPaid)));
+      setText("sum-ins-gov", fmt(insGov));
+
+      // Category Group Breakdown
+      setText("cat-breakdown-title", `${MONTHS[m]} Spending by Category Group`);
+      const groups = ["Daily Living","Transportation","Entertainment","Health","Home","Tithe & Offertory","Giving","Repayments","Savings","Development","Other"];
+      const gTotals = {};
+      groups.forEach(g => gTotals[g] = 0);
+      for (const [cat, val] of Object.entries(mCatSpend)) {
+        const g = cat.includes(":") ? cat.split(":")[0].trim() : "Other";
+        gTotals[g] = (gTotals[g] || 0) + val;
+      }
+      const maxG = Math.max(1, ...Object.values(gTotals));
+      const cbEl = document.getElementById("category-breakdown");
+      if (cbEl) {
+        cbEl.innerHTML = groups.map(g => {
+          const v = gTotals[g] || 0;
+          const pct = Math.min(100, (v / maxG) * 100);
+          return `<div>
+            <div class="flex justify-between text-xs font-medium text-slate-700 mb-1"><span>${escapeHtml(g)}</span><span>${fmt(v)}</span></div>
+            <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden"><div class="h-full bg-indigo-500 rounded-full" style="width:${pct}%"></div></div>
+          </div>`;
+        }).join("");
+      }
+
+      // Monthly Budget vs Actual
+      setText("bva-monthly-title", `${MONTHS[m]} Monthly Budget vs. Actual`);
+      const bvaEl = document.getElementById("budget-vs-actual");
+      if (bvaEl) {
+        bvaEl.innerHTML = getMonthlyCategories().map(c => {
+          const b = Number(state.budgets[c] || 0);
+          const a = Number(mCatSpend[c] || 0);
+          const pct = b > 0 ? Math.min(100, (a / b) * 100) : (a > 0 ? 100 : 0);
+          const over = b > 0 && a > b;
+          return `<div>
+            <div class="flex justify-between text-xs mb-1"><span class="font-medium text-slate-700">${escapeHtml(c)}</span><span class="${over ? 'text-rose-600 font-semibold' : 'text-slate-600'}">${fmt(a)} / ${fmt(b)}</span></div>
+            <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden"><div class="h-full ${over ? 'bg-rose-500' : 'bg-emerald-500'} rounded-full" style="width:${pct}%"></div></div>
+          </div>`;
+        }).join("");
+      }
+
+      // Yearly Budget vs Actual
+      const ybvaEl = document.getElementById("yearly-budget-vs-actual");
+      if (ybvaEl) {
+        ybvaEl.innerHTML = getYearlyCategories().map(c => {
+          const b = Number(state.yearlyBudgets[c] || 0);
+          const a = Number(yCatSpend[c] || 0);
+          const pct = b > 0 ? Math.min(100, (a / b) * 100) : (a > 0 ? 100 : 0);
+          const over = b > 0 && a > b;
+          return `<div>
+            <div class="flex justify-between text-xs mb-1"><span class="font-medium text-slate-700">${escapeHtml(c)}</span><span class="${over ? 'text-rose-600 font-semibold' : 'text-slate-600'}">${fmt(a)} / ${fmt(b)}</span></div>
+            <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden"><div class="h-full ${over ? 'bg-rose-500' : 'bg-indigo-500'} rounded-full" style="width:${pct}%"></div></div>
+          </div>`;
+        }).join("");
+      }
+    }
+
+    function renderAccounts() {
+      const m = state.selectedMonth;
+      const h = document.getElementById("accounts-heading");
+      if (h) h.textContent = `${MONTHS[m]} Accounts & Bank Reconciliation`;
+      const tbody = document.getElementById("accounts-tbody");
+      if (!tbody) return;
+      const monthSnap = (state.actualBalancesByMonth && state.actualBalancesByMonth[m]) || {};
+      tbody.innerHTML = ACCOUNTS.map(a => {
+        const start = Number(state.startBalances[a.id] || 0);
+        const exp = getExpectedBalance(a.id);
+        const raw = monthSnap[a.id];
+        const hasVal = raw !== undefined && raw !== "";
+        const diff = hasVal ? Number(raw) - exp : 0;
+        const status = !hasVal
+          ? `<span class="text-xs text-slate-400">Enter actual</span>`
+          : Math.abs(diff) < 0.005
+            ? `<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700">Match</span>`
+            : `<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700">Off by ${fmt(Math.abs(diff))}</span>`;
+        return `<tr>
+          <td class="py-2.5 pr-3 font-medium text-slate-900">${escapeHtml(a.name)}</td>
+          <td class="py-2.5 pr-3 text-xs text-slate-500">${escapeHtml(a.group)}</td>
+          <td class="py-2.5 pr-3 text-right text-xs text-slate-600">${fmt(start)}</td>
+          <td class="py-2.5 pr-3 text-right font-semibold text-slate-900">${fmt(exp)}</td>
+          <td class="py-2.5 pr-3 text-right">
+            <input type="number" step="0.01" value="${hasVal ? escapeHtml(raw) : ''}" placeholder="0.00"
+              onchange="window.updateActualBalance('${a.id}', this.value)"
+              class="w-32 px-2.5 py-1.5 text-right rounded-lg border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </td>
+          <td class="py-2.5 text-right whitespace-nowrap">${status}</td>
+        </tr>`;
+      }).join("");
+    }
+
+    window.updateActualBalance = function (accId, val) {
+      const m = state.selectedMonth;
+      if (!state.actualBalancesByMonth) state.actualBalancesByMonth = {};
+      if (!state.actualBalancesByMonth[m]) state.actualBalancesByMonth[m] = {};
+      state.actualBalancesByMonth[m][accId] = val === "" ? "" : Number(val);
+      triggerAutoSave();
+      renderAccounts();
+    };
+
+    function renderRingfence() {
+      const list = document.getElementById("ringfence-list");
+      if (!list) return;
+      const items = state.ringfenced || [];
+      if (!items.length) {
+        list.innerHTML = `<div class="md:col-span-2 bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-400">No ringfenced buckets yet.</div>`;
+        return;
+      }
+      const allCats = [...getMonthlyCategories(), ...getYearlyCategories()];
+      list.innerHTML = items.map(r => {
+        const hist = (r.history || []).slice(-6).map(h => `<span class="px-2 py-0.5 rounded-full text-[11px] bg-slate-100 text-slate-600">${escapeHtml(h.date)}: -${fmt(h.amount)}</span>`).join("");
+        return `<div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h3 class="font-bold text-slate-900">${escapeHtml(r.name)}</h3>
+              <p class="text-xl font-bold text-indigo-600">${fmt(r.amount)}</p>
+            </div>
+            <button onclick="window.deleteRingfence('${r.id}')" class="text-xs text-rose-600 hover:underline">Remove</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-slate-100">
+            <input id="rf-draw-amt-${r.id}" type="number" step="0.01" min="0.01" placeholder="Draw $" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs" />
+            <select id="rf-draw-acc-${r.id}" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white">
+              <option value="joint_ocbc">Joint OCBC</option>
+              ${ACCOUNTS.filter(a => a.id !== "joint_ocbc").map(a => `<option value="${a.id}">${escapeHtml(a.name)}</option>`).join("")}
+              <option value="">Bucket only (no ledger)</option>
+            </select>
+            <select id="rf-draw-cat-${r.id}" class="sm:col-span-2 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white">
+              ${allCats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("")}
+            </select>
+            <input id="rf-draw-note-${r.id}" type="text" placeholder="Note" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs" />
+            <button onclick="window.drawRingfence('${r.id}')" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Draw Out</button>
+          </div>
+          ${hist ? `<div class="flex flex-wrap gap-1.5 pt-1">${hist}</div>` : ""}
+        </div>`;
+      }).join("");
+    }
+
+    window.deleteRingfence = function (id) {
+      state.ringfenced = (state.ringfenced || []).filter(r => r.id !== id);
+      triggerAutoSave();
+      updateDropdowns();
+      renderAll();
+    };
+
+    window.drawRingfence = function (id) {
+      const r = (state.ringfenced || []).find(x => x.id === id);
+      if (!r) return;
+      const amt = Number(document.getElementById(`rf-draw-amt-${id}`)?.value || 0);
+      const acc = document.getElementById(`rf-draw-acc-${id}`)?.value;
+      const cat = document.getElementById(`rf-draw-cat-${id}`)?.value || "Other: Misc / Contingency";
+      const note = document.getElementById(`rf-draw-note-${id}`)?.value || "";
+      if (amt <= 0) return showToast("Enter a valid draw amount", "error");
+      r.amount = Math.max(0, Number(r.amount || 0) - amt);
+      const d = new Date();
+      const dateStr = `${d.getFullYear()}-${String(state.selectedMonth + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      if (!r.history) r.history = [];
+      r.history.push({ date: dateStr, amount: amt, note });
+      if (acc) {
+        state.transactions.push({
+          id: "tx_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+          date: dateStr, type: "Outflow", account: acc, toAccount: "", category: cat, amount: amt,
+          note: `${note ? note + " " : ""}[From ${r.name}]`
+        });
+      }
+      triggerAutoSave();
+      updateDropdowns();
+      renderAll();
+      showToast(`Drew ${fmt(amt)} from ${r.name}`, "success");
+    };
+
+    window.setInsView = function (v) {
+      insViewMode = v;
+      document.querySelectorAll(".ins-view-btn").forEach(b => {
+        if (b.dataset.insview === v) { b.classList.add("tab-active"); b.classList.remove("tab-inactive"); }
+        else { b.classList.remove("tab-active"); b.classList.add("tab-inactive"); }
+      });
+      renderInsurance();
+    };
+
+    function renderInsurance() {
+      const m = state.selectedMonth;
+      const fp = document.getElementById("ins-filter-person")?.value || "ALL";
+      const fc = document.getElementById("ins-filter-cycle")?.value || "ALL";
+      const items = (state.insurance || [])
+        .filter(p => fp === "ALL" || p.person === fp)
+        .filter(p => fc === "ALL" || p.cycle === fc);
+
+      const el = document.getElementById("ins-list");
+      if (!el) return;
+      if (!items.length) {
+        el.innerHTML = `<p class="py-6 text-center text-sm text-slate-400">No policies match this filter.</p>`;
+        return;
+      }
+
+      const rowHtml = (p) => {
+        const paid = isPolicyPaidForMonth(p, m);
+        const gov = isGovFundedPolicy(p);
+        const yrText = p.cycle === "Monthly" ? ` • ${fmt(getAnnualizedPolicyAmount(p))}/yr` : "";
+        return `<div class="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 bg-white">
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-semibold text-sm text-slate-900">${escapeHtml(p.name)}</span>
+              ${gov ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600">Gov-funded (Excluded)</span>` : ""}
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(p.person)} • ${p.cycle} • ${escapeHtml(p.paymentMode || "GIRO")}${yrText}</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-sm text-slate-900">${fmt(p.amount)}</span>
+            ${paid
+              ? `<button onclick="window.undoInsurancePaid('${p.id}')" class="px-3 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-semibold">Undo</button>`
+              : `<button onclick="window.markInsurancePaid('${p.id}')" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Mark Paid</button>`
+            }
+            <button onclick="window.deleteInsurance('${p.id}')" class="text-xs font-medium text-rose-600 hover:underline px-1">×</button>
+          </div>
+        </div>`;
+      };
+
+      if (insViewMode === "all") {
+        el.innerHTML = items.map(rowHtml).join("");
+      } else {
+        const key = insViewMode === "person" ? "person" : "cycle";
+        const groups = {};
+        items.forEach(p => { const k = p[key] || "Other"; (groups[k] = groups[k] || []).push(p); });
+        el.innerHTML = Object.entries(groups).map(([g, list]) => {
+          const sum = list.filter(p => !isGovFundedPolicy(p)).reduce((s, p) => s + getAnnualizedPolicyAmount(p), 0);
+          return `<div class="space-y-2 pt-2">
+            <div class="flex justify-between text-xs font-bold uppercase tracking-wide text-slate-500 px-1"><span>${escapeHtml(g)}</span><span>Cash Annual: ${fmt(sum)}</span></div>
+            ${list.map(rowHtml).join("")}
+          </div>`;
+        }).join("");
+      }
+    }
+    window.renderInsurance = renderInsurance;
+
+    window.markInsurancePaid = function (id) {
+      const p = (state.insurance || []).find(x => x.id === id);
+      if (!p) return;
+      const m = state.selectedMonth;
+      const d = new Date();
+      const dateStr = `${d.getFullYear()}-${String(m + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      if (p.cycle === "Monthly") {
+        if (!p.paidMonths) p.paidMonths = {};
+        p.paidMonths[getMonthKey(m)] = true;
+      } else {
+        p.paid = true;
+      }
+      if (!isGovFundedPolicy(p)) {
+        state.transactions.push({
+          id: "tx_ins_" + p.id + "_" + getMonthKey(m),
+          date: dateStr, type: "Outflow", account: "joint_ocbc", toAccount: "",
+          category: "Health: Health & Hospitalization Insurance", amount: Number(p.amount || 0),
+          note: `Insurance: ${p.name} (${p.person})`
+        });
+      }
+      triggerAutoSave();
+      renderAll();
+      showToast(`Marked ${p.name} paid`, "success");
+    };
+
+    window.undoInsurancePaid = function (id) {
+      const p = (state.insurance || []).find(x => x.id === id);
+      if (!p) return;
+      const m = state.selectedMonth;
+      if (p.cycle === "Monthly" && p.paidMonths) delete p.paidMonths[getMonthKey(m)];
+      else p.paid = false;
+      const txId = "tx_ins_" + p.id + "_" + getMonthKey(m);
+      state.transactions = (state.transactions || []).filter(t => t.id !== txId);
+      triggerAutoSave();
+      renderAll();
+      showToast(`Reverted ${p.name} to unpaid`);
+    };
+
+    window.deleteInsurance = function (id) {
+      const idx = (state.insurance || []).findIndex(x => x.id === id);
+      if (idx === -1) return;
+      lastDeletedIns = state.insurance.splice(idx, 1)[0];
+      const banner = document.getElementById("ins-undo-banner");
+      if (banner) {
+        banner.classList.remove("hidden");
+        document.getElementById("ins-undo-text").textContent = `Deleted "${lastDeletedIns.name}"`;
+      }
+      triggerAutoSave();
+      renderAll();
+    };
+
+    window.undoDeleteInsurance = function () {
+      if (!lastDeletedIns) return;
+      state.insurance.push(lastDeletedIns);
+      lastDeletedIns = null;
+      document.getElementById("ins-undo-banner")?.classList.add("hidden");
+      triggerAutoSave();
+      renderAll();
+    };
+
+    function renderSetup() {
+      // Starting Balances
+      const sbEl = document.getElementById("setup-start-balances");
+      let totalStart = 0;
+      if (sbEl) {
+        sbEl.innerHTML = ACCOUNTS.map(a => {
+          const v = Number(state.startBalances[a.id] || 0);
+          totalStart += v;
+          return `<div class="p-3 rounded-xl border border-slate-200">
+            <label class="block text-xs font-medium text-slate-600 mb-1">${escapeHtml(a.name)}</label>
+            <input type="number" step="0.01" value="${v}" onchange="window.updateStartBalance('${a.id}', this.value)"
+              class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-sm" />
+          </div>`;
+        }).join("");
+      }
+      const ts = document.getElementById("setup-total-start");
+      if (ts) ts.textContent = `Total: ${fmt(totalStart)}`;
+
+      const renderCatGrid = (gridId, freq, cats, budgetMap) => {
+        const el = document.getElementById(gridId);
+        if (!el) return 0;
+        let total = 0;
+        el.innerHTML = cats.map(c => {
+          const v = Number(budgetMap[c] || 0);
+          total += v;
+          const isEd = editingCat && editingCat.freq === freq && editingCat.name === c;
+          const enc = encodeURIComponent(c);
+          return `<div draggable="true"
+              ondragstart="window.onCatDragStart(event, '${freq}', '${enc}')"
+              ondragover="window.onCatDragOver(event)"
+              ondragleave="window.onCatDragLeave(event)"
+              ondrop="window.onCatDrop(event, '${freq}', '${enc}')"
+              class="p-3 rounded-xl border border-slate-200 bg-white space-y-2 transition">
+            <div class="flex items-center justify-between gap-2">
+              ${isEd
+                ? `<div class="flex items-center gap-1 flex-1">
+                     <input id="edit-cat-input" type="text" value="${escapeHtml(c)}" class="flex-1 min-w-0 px-2 py-1 rounded border border-indigo-400 text-xs" />
+                     <button onclick="window.saveEditCategory('${freq}', '${enc}')" class="px-2 py-1 rounded bg-indigo-600 text-white text-[11px] font-semibold">Save</button>
+                     <button onclick="window.cancelEditCategory()" class="px-2 py-1 rounded bg-slate-200 text-slate-700 text-[11px]">Cancel</button>
+                   </div>`
+                : `<div class="flex items-center gap-1.5 min-w-0">
+                     <span class="cursor-grab text-slate-400 select-none text-xs">⋮⋮</span>
+                     <span class="text-xs font-medium text-slate-800 truncate" title="${escapeHtml(c)}">${escapeHtml(c)}</span>
+                   </div>
+                   <div class="flex items-center gap-1.5 shrink-0">
+                     <button onclick="window.startEditCategory('${freq}', '${enc}')" class="text-[11px] font-semibold text-indigo-600 hover:underline">Edit</button>
+                     <button onclick="window.deleteCategory('${freq}', '${enc}')" class="text-xs text-rose-500 hover:text-rose-700">×</button>
+                   </div>`
+              }
+            </div>
+            <input type="number" step="0.01" value="${v || ''}" placeholder="0.00"
+              onchange="window.updateBudget('${freq}', '${enc}', this.value)"
+              class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-sm" />
+          </div>`;
+        }).join("");
+        return total;
+      };
+
+      const totalM = renderCatGrid("setup-budgets-grid", "monthly", getMonthlyCategories(), state.budgets);
+      const totalY = renderCatGrid("setup-yearly-budgets-grid", "yearly", getYearlyCategories(), state.yearlyBudgets);
+      const tmEl = document.getElementById("setup-total-monthly-budget");
+      if (tmEl) tmEl.textContent = `Total: ${fmt(totalM)} / mo`;
+      const tyEl = document.getElementById("setup-total-yearly-budget");
+      if (tyEl) tyEl.textContent = `Total: ${fmt(totalY)} / yr`;
+
+      const insCash = (state.insurance || []).filter(p => !isGovFundedPolicy(p)).reduce((s, p) => s + getAnnualizedPolicyAmount(p), 0);
+      document.getElementById("exp-monthly-12").textContent = fmt(totalM * 12);
+      document.getElementById("exp-yearly").textContent = fmt(totalY);
+      document.getElementById("exp-insurance").textContent = fmt(insCash);
+      document.getElementById("exp-grand-total").textContent = fmt((totalM * 12) + totalY + insCash);
+    }
+
+    window.updateStartBalance = function (id, val) {
+      state.startBalances[id] = Number(val || 0);
+      triggerAutoSave();
+      renderAll();
+    };
+
+    window.updateBudget = function (freq, encName, val) {
+      const name = decodeURIComponent(encName);
+      if (freq === "monthly") state.budgets[name] = Number(val || 0);
+      else state.yearlyBudgets[name] = Number(val || 0);
+      triggerAutoSave();
+      renderAll();
+    };
+
+    window.startEditCategory = function (freq, encName) {
+      editingCat = { freq, name: decodeURIComponent(encName) };
+      renderSetup();
+      setTimeout(() => document.getElementById("edit-cat-input")?.focus(), 20);
+    };
+    window.cancelEditCategory = function () { editingCat = null; renderSetup(); };
+
+    window.saveEditCategory = function (freq, encOld) {
+      const oldName = decodeURIComponent(encOld);
+      const newName = (document.getElementById("edit-cat-input")?.value || "").trim();
+      if (!newName || newName === oldName) { editingCat = null; return renderSetup(); }
+      const map = freq === "monthly" ? state.budgets : state.yearlyBudgets;
+      map[newName] = map[oldName] || 0;
+      delete map[oldName];
+      const cust = freq === "monthly" ? (state.customMonthlyCategories = state.customMonthlyCategories || []) : (state.customYearlyCategories = state.customYearlyCategories || []);
+      const ci = cust.indexOf(oldName);
+      if (ci >= 0) cust[ci] = newName; else cust.push(newName);
+      (state.transactions || []).forEach(t => { if (t.category === oldName) t.category = newName; });
+      editingCat = null;
+      triggerAutoSave();
+      updateDropdowns();
+      renderAll();
+      showToast(`Renamed to "${newName}"`, "success");
+    };
+
+    window.deleteCategory = function (freq, encName) {
+      const name = decodeURIComponent(encName);
+      if (freq === "monthly") {
+        state.customMonthlyCategories = (state.customMonthlyCategories || []).filter(c => c !== name);
+        delete state.budgets[name];
+      } else {
+        state.customYearlyCategories = (state.customYearlyCategories || []).filter(c => c !== name);
+        delete state.yearlyBudgets[name];
+      }
+      triggerAutoSave();
+      updateDropdowns();
+      renderAll();
+    };
+
+    window.onCatDragStart = function (e, freq, encName) {
+      dragInfo = { freq, name: decodeURIComponent(encName) };
+      e.dataTransfer.effectAllowed = "move";
+    };
+    window.onCatDragOver = function (e) { e.preventDefault(); e.currentTarget.classList.add("drag-over"); };
+    window.onCatDragLeave = function (e) { e.currentTarget.classList.remove("drag-over"); };
+    window.onCatDrop = function (e, freq, encTarget) {
+      e.preventDefault();
+      e.currentTarget.classList.remove("drag-over");
+      const targetName = decodeURIComponent(encTarget);
+      if (!dragInfo || dragInfo.freq !== freq || dragInfo.name === targetName) return;
+      const list = freq === "monthly" ? [...getMonthlyCategories()] : [...getYearlyCategories()];
+      const fromIdx = list.indexOf(dragInfo.name);
+      const toIdx = list.indexOf(targetName);
+      if (fromIdx === -1 || toIdx === -1) return;
+      list.splice(fromIdx, 1);
+      list.splice(toIdx, 0, dragInfo.name);
+      if (freq === "monthly") state.monthlyCategoryOrder = list;
+      else state.yearlyCategoryOrder = list;
+      dragInfo = null;
+      triggerAutoSave();
+      updateDropdowns();
+      renderAll();
+    };
+
+    window.exportTransactionsCSV = function () {
+      const lines = ["SECTION,DATE,TYPE,ACCOUNT,TO_ACCOUNT,CATEGORY,AMOUNT,NOTE"];
+      const esc = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      for (const tx of state.transactions || []) {
+        lines.push(["TX", esc(tx.date), esc(tx.type), esc(getAccountName(tx.account)), esc(tx.toAccount ? getAccountName(tx.toAccount) : ""), esc(tx.category), Number(tx.amount || 0).toFixed(2), esc(tx.note)].join(","));
+      }
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `family_finance_2027_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      showToast("CSV exported", "success");
+    };
+
+    window.startVoiceInput = function () {
+      const pill = document.getElementById("voice-pill");
+      const statusEl = document.getElementById("voice-status");
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        if (statusEl) statusEl.textContent = "Voice mic not supported in this mobile browser—use your keyboard's dictation mic in Note.";
+        return showToast("Voice not supported here", "error");
+      }
+      const rec = new SR();
+      rec.lang = "en-SG";
+      rec.interimResults = false;
+      rec.onstart = () => { if (pill) pill.classList.remove("hidden"); if (statusEl) statusEl.textContent = "Listening..."; };
+      rec.onend = () => { if (pill) pill.classList.add("hidden"); };
+      rec.onerror = (ev) => {
+        if (pill) pill.classList.add("hidden");
+        const reason = ev.error || "blocked";
+        if (statusEl) statusEl.textContent = `Mic error (${reason})—use your phone keyboard's dictation mic in Note.`;
+      };
+      rec.onresult = (ev) => {
+        const text = ev.results[0][0].transcript;
+        const lower = text.toLowerCase();
+        if (statusEl) statusEl.textContent = `Heard: "${text}"`;
+
+        // 1. Detect Amount
+        const amtMatch = text.match(/\$?\s*(\d+(?:\.\d{1,2})?)/);
+        if (amtMatch) document.getElementById("tx-amount").value = amtMatch[1];
+
+        // 2. Detect Type (Inflow vs Outflow)
+        const typeEl = document.getElementById("tx-type");
+        const isInflow = /\b(received|salary|bonus|earned|income|inflow|allowance|reimburs|dividend|interest)\b/.test(lower);
+        if (typeEl) {
+          typeEl.value = isInflow ? "Inflow" : "Outflow";
+          window.updateTxFormUI();
+        }
+
+        // 3. Detect Account
+        const accRules = [
+          { re: /\bjoint\b/, id: "joint_ocbc" },
+          { re: /\bpetty\s*cash|\bcash\b|\bhome\s*cash\b/, id: "petty_cash" },
+          { re: /\brachel\b/, id: "rachel_ocbc" },
+          { re: /\bdbs\b/, id: "rastus_dbs" },
+          { re: /\bshalom\s*cda\b/, id: "shalom_cda" },
+          { re: /\bmicah\s*cda\b/, id: "micah_cda" },
+          { re: /\basher\s*cda\b/, id: "asher_cda" },
+          { re: /\bshalom\b/, id: "shalom_ocbc" },
+          { re: /\bmicah\b/, id: "micah_ocbc" },
+          { re: /\basher\b/, id: "asher_ocbc" },
+          { re: /\brastus\s*ocbc|\bocbc\b/, id: "rastus_ocbc" }
+        ];
+        const accEl = document.getElementById("tx-account");
+        const matchedAcc = accRules.find(r => r.re.test(lower));
+        if (accEl && matchedAcc) accEl.value = matchedAcc.id;
+
+        // 4. Detect Category
+        const catEl = document.getElementById("tx-category");
+        if (catEl) {
+          const allOpts = [...catEl.options].map(o => o.value);
+          let matchedCat = "";
+
+          if (isInflow) {
+            if (/salary/.test(lower) && /rachel/.test(lower)) matchedCat = "Salary - Rachel";
+            else if (/salary/.test(lower)) matchedCat = "Salary - Rastus";
+            else if (/bonus|aws/.test(lower)) matchedCat = "Bonus / AWS";
+            else if (/interest|dividend/.test(lower)) matchedCat = "Interest / Dividends";
+            else if (/reimburs/.test(lower)) matchedCat = "Reimbursement";
+            else if (/allowance|gift/.test(lower)) matchedCat = "Allowance / Gift";
+          } else {
+            const catRules = [
+              { re: /\bgrocer|fairprice|ntuc|sheng\s*siong|cold\s*storage|giant|market\b/, match: "Groceries" },
+              { re: /\bdining|lunch|dinner|breakfast|coffee|cafe|food|tabao|takeaway|restaurant|hawker|kopitiam\b/, match: "Dining Out" },
+              { re: /\bsnack|bubble\s*tea|boba|dessert|ice\s*cream\b/, match: "Snacks" },
+              { re: /\bsalon|barber|haircut|grooming\b/, match: "Salon" },
+              { re: /\bhelper|maid|domestic|child\s*care\b/, match: "Child care help" },
+              { re: /\bmrt|bus|ezlink|ez-link|public\s*transport|grab|taxi\b/, match: "Public Transportation" },
+              { re: /\bcashcard|erp\b/, match: "Cashcard" },
+              { re: /\bmotorcycle\s*fuel|bike\s*petrol\b/, match: "Motorcycle Fuel" },
+              { re: /\bfuel|petrol|gas\b/, match: "Fuel" },
+              { re: /\bparking\b/, match: "Parking" },
+              { re: /\bcar\s*rental\b/, match: "Car Rental" },
+              { re: /\bdate\b/, match: "Dates" },
+              { re: /\bsport|gym|badminton|swim\b/, match: "Sports" },
+              { re: /\bdoctor|clinic|gp|dentist|hospital\b/, match: "Doctors Visits" },
+              { re: /\bmedicine|pharmacy|vitamin|guardian|watsons\b/, match: "Medicine" },
+              { re: /\binsurance\b/, match: "Health & Hospitalization Insurance" },
+              { re: /\butilit|sp\s*group|electric|water\b/, match: "SP Utilities" },
+              { re: /\bsc&c|conservancy\b/, match: "SC&C" },
+              { re: /\binternet|wifi|broadband\b/, match: "Internet" },
+              { re: /\bphone\b/, match: "Phone" },
+              { re: /\btithe|cck\b/, match: "Tithe & Offertory: CCK" },
+              { re: /\boffertory\b/, match: "Offertory" },
+              { re: /\bholiday|travel|flight|hotel\b/, match: "Holidays" },
+              { re: /\bhousehold|soap|detergent|tissue\b/, match: "Household" }
+            ];
+            const rule = catRules.find(r => r.re.test(lower));
+            if (rule) {
+              matchedCat = allOpts.find(v => v.toLowerCase().includes(rule.match.toLowerCase())) || "";
+            }
+            if (!matchedCat) {
+              matchedCat = allOpts.find(v => {
+                const sub = (v.includes(":") ? v.split(":")[1] : v).trim().toLowerCase();
+                return sub.length >= 3 && lower.includes(sub);
+              }) || "";
+            }
+          }
+          if (matchedCat && allOpts.includes(matchedCat)) catEl.value = matchedCat;
+        }
+
+        document.getElementById("tx-note").value = text;
+        showToast("Voice filled! Review and click Add Transaction.", "success");
+      };
+      try {
+        rec.start();
+      } catch (err) {
+        if (pill) pill.classList.add("hidden");
+        if (statusEl) statusEl.textContent = "Could not start mic on mobile—use your phone keyboard's dictation mic in Note.";
+      }
+    };
+
+    function bootApp() {
+      const dateEl = document.getElementById("tx-date");
+      if (dateEl) dateEl.value = new Date().toISOString().slice(0, 10);
+
+      document.getElementById("unlock-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const val = document.getElementById("unlock-input").value.trim();
+        if (val === String(state.passcode || "2027")) {
+          document.getElementById("lock-screen").classList.add("hidden");
+          document.getElementById("unlock-error").classList.add("hidden");
+        } else {
+          document.getElementById("unlock-error").classList.remove("hidden");
+        }
+      });
+
+      document.getElementById("tx-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const type = document.getElementById("tx-type").value;
+        const amount = Number(document.getElementById("tx-amount").value || 0);
+        const date = document.getElementById("tx-date").value;
+        const account = document.getElementById("tx-account").value;
+        const toAccount = type === "Transfer" ? document.getElementById("tx-to-account").value : "";
+        const category = type === "Transfer" ? "" : document.getElementById("tx-category").value;
+        const rfId = type === "Outflow" ? document.getElementById("tx-ringfence").value : "";
+        let note = document.getElementById("tx-note").value.trim();
+        if (rfId) {
+          const rf = (state.ringfenced || []).find(r => r.id === rfId);
+          if (rf) {
+            rf.amount = Math.max(0, Number(rf.amount || 0) - amount);
+            if (!rf.history) rf.history = [];
+            rf.history.push({ date, amount, note });
+            note = `${note ? note + " " : ""}[From ${rf.name}]`;
+          }
+        }
+        state.transactions.push({
+          id: "tx_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+          date, type, account, toAccount, category, amount, note
+        });
+        document.getElementById("tx-amount").value = "";
+        document.getElementById("tx-note").value = "";
+        triggerAutoSave();
+        updateDropdowns();
+        renderAll();
+        showToast("Transaction added", "success");
+      });
+
+      document.getElementById("rf-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        state.ringfenced.push({
+          id: "rf_" + Date.now(),
+          name: document.getElementById("rf-name").value.trim(),
+          amount: Number(document.getElementById("rf-amount").value || 0),
+          history: []
+        });
+        document.getElementById("rf-name").value = "";
+        document.getElementById("rf-amount").value = "";
+        triggerAutoSave();
+        updateDropdowns();
+        renderAll();
+        showToast("Bucket added", "success");
+      });
+
+      document.getElementById("ins-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        state.insurance.push({
+          id: "pol_" + Date.now(),
+          person: document.getElementById("ins-person").value,
+          name: document.getElementById("ins-name").value.trim(),
+          cycle: document.getElementById("ins-cycle").value,
+          paymentMode: document.getElementById("ins-mode").value,
+          amount: Number(document.getElementById("ins-amount").value || 0),
+          paid: false,
+          paidMonths: {}
+        });
+        document.getElementById("ins-name").value = "";
+        document.getElementById("ins-amount").value = "";
+        triggerAutoSave();
+        renderAll();
+        showToast("Policy added", "success");
+      });
+
+      document.getElementById("passcode-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const cur = document.getElementById("current-passcode-input").value.trim();
+        const nxt = document.getElementById("new-passcode-input").value.trim();
+        if (cur !== String(state.passcode || "2027")) return showToast("Current passcode is incorrect", "error");
+        if (!nxt) return;
+        state.passcode = nxt;
+        document.getElementById("current-passcode-input").value = "";
+        document.getElementById("new-passcode-input").value = "";
+        triggerAutoSave();
+        showToast("Passcode updated!", "success");
+      });
+
+      document.getElementById("custom-cat-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const freq = document.getElementById("custom-cat-freq").value;
+        const grp = document.getElementById("custom-cat-group").value;
+        const name = document.getElementById("custom-cat-name").value.trim();
+        if (!name) return;
+        const full = `${grp}: ${name}`;
+        if (freq === "monthly") state.customMonthlyCategories = [...new Set([...(state.customMonthlyCategories || []), full])];
+        else state.customYearlyCategories = [...new Set([...(state.customYearlyCategories || []), full])];
+        document.getElementById("custom-cat-name").value = "";
+        triggerAutoSave();
+        updateDropdowns();
+        renderAll();
+        showToast(`Added "${full}"`, "success");
+      });
+
+      updateDropdowns();
+      renderAll();
+      initCloudSync();
+    }
+
+    bootApp();
+  </script>
+</body>
+</html>
