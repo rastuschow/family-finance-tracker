@@ -1329,46 +1329,75 @@
         window.onTxTypeChange();
 
         // Account
+        const accEl = document.getElementById("tx-account");
         const accRules = [
           { keys: ["joint"], id: "joint_ocbc" },
-          { keys: ["rastus dbs", "dbs"], id: "rastus_dbs" },
+          { keys: ["rastus dbs", "my dbs", "dbs"], id: "rastus_dbs" },
           { keys: ["rastus ocbc"], id: "rastus_ocbc" },
-          { keys: ["rachel"], id: "rachel_ocbc" },
-          { keys: ["petty", "cash"], id: "petty_cash" },
+          { keys: ["rachel ocbc", "rachel"], id: "rachel_ocbc" },
+          { keys: ["petty cash", "petty", "cash"], id: "petty_cash" },
           { keys: ["shalom cda"], id: "shalom_cda" },
-          { keys: ["shalom"], id: "shalom_ocbc" },
+          { keys: ["shalom ocbc", "shalom"], id: "shalom_ocbc" },
           { keys: ["micah cda"], id: "micah_cda" },
-          { keys: ["micah"], id: "micah_ocbc" },
+          { keys: ["micah ocbc", "micah"], id: "micah_ocbc" },
           { keys: ["asher cda"], id: "asher_cda" },
-          { keys: ["asher"], id: "asher_ocbc" }
+          { keys: ["asher ocbc", "asher"], id: "asher_ocbc" }
         ];
-        for (const r of accRules) {
-          if (r.keys.some(k => lower.includes(k))) {
-            document.getElementById("tx-account").value = r.id;
-            break;
+        if (accEl) {
+          let matchedAcc = "";
+          for (const r of accRules) {
+            if (r.keys.some(k => lower.includes(k))) {
+              matchedAcc = r.id;
+              break;
+            }
           }
+          if (matchedAcc) accEl.value = matchedAcc;
         }
 
         // Category
         const catSel = document.getElementById("tx-category");
         const kwMap = [
-          { keys: ["grocery", "groceries", "fairprice", "ntuc", "sheng siong"], cat: "Daily Living: Groceries" },
-          { keys: ["coffee", "kopi", "dining", "lunch", "dinner", "breakfast", "food", "tabao", "meal"], cat: "Daily Living: Dining Out / Tabao" },
-          { keys: ["snack", "bubble tea", "cake"], cat: "Daily Living: Snacks" },
-          { keys: ["mrt", "bus", "grab", "taxi", "transport"], cat: "Transportation: Public Transportation" },
+          { keys: ["grocery", "groceries", "fairprice", "ntuc", "sheng siong", "cold storage", "giant"], cat: "Daily Living: Groceries" },
+          { keys: ["household", "detergent", "toilet paper", "tissue", "soap"], cat: "Daily Living: Household" },
+          { keys: ["coffee", "kopi", "dining", "lunch", "dinner", "breakfast", "food", "tabao", "meal", "hawker", "restaurant"], cat: "Daily Living: Dining Out / Tabao" },
+          { keys: ["snack", "bubble tea", "cake", "ice cream"], cat: "Daily Living: Snacks" },
+          { keys: ["salon", "barber", "haircut", "grooming"], cat: "Daily Living: Salon / Barber / Grooming" },
+          { keys: ["child care", "helper", "domestic help", "maid"], cat: "Daily Living: Child care help" },
+          { keys: ["mrt", "bus", "grab", "taxi", "transport", "ezlink"], cat: "Transportation: Public Transportation" },
+          { keys: ["cashcard"], cat: "Transportation: Cashcard topup" },
+          { keys: ["motorcycle", "bike fuel"], cat: "Transportation: Motorcycle Fuel" },
           { keys: ["parking", "park"], cat: "Transportation: Parking" },
-          { keys: ["fuel", "petrol"], cat: "Transportation: Fuel" },
+          { keys: ["car rental", "rental car"], cat: "Transportation: Car Rental" },
+          { keys: ["fuel", "petrol", "shell", "esso", "caltex", "spc"], cat: "Transportation: Fuel" },
+          { keys: ["date", "dates"], cat: "Entertainment: Dates" },
+          { keys: ["sport", "sports", "badminton", "gym"], cat: "Entertainment: Sports" },
+          { keys: ["utilities", "sp group", "electricity", "water bill"], cat: "Home: SP Utilities" },
+          { keys: ["internet", "wifi", "broadband"], cat: "Home: Internet" },
           { keys: ["tithe", "offertory", "church", "cck"], cat: "Tithe & Offertory: CCK" },
-          { keys: ["doctor", "clinic", "hospital"], cat: "Health: Doctors Visits" },
-          { keys: ["medicine", "pharmacy", "vitamin"], cat: "Health: Medicine / Prescriptions / Vitamins" },
-          { keys: ["salary"], cat: "Salary - Rastus" }
+          { keys: ["doctor", "clinic", "hospital", "gp", "polyclinic"], cat: "Health: Doctors Visits" },
+          { keys: ["medicine", "pharmacy", "vitamin", "panadol"], cat: "Health: Medicine / Prescriptions / Vitamins" },
+          { keys: ["salary rastus", "rastus salary"], cat: "Salary - Rastus" },
+          { keys: ["salary rachel", "rachel salary"], cat: "Salary - Rachel" },
+          { keys: ["salary"], cat: "Salary - Rastus" },
+          { keys: ["bonus", "aws"], cat: "Bonus / AWS" },
+          { keys: ["reimbursement", "reimburse"], cat: "Reimbursement" }
         ];
-        let matchedCat = "";
-        for (const r of kwMap) {
-          if (r.keys.some(k => lower.includes(k))) { matchedCat = r.cat; break; }
-        }
-        if (matchedCat && [...catSel.options].some(o => o.value === matchedCat)) {
-          catSel.value = matchedCat;
+        if (catSel) {
+          let matchedCat = "";
+          for (const r of kwMap) {
+            if (r.keys.some(k => lower.includes(k))) { matchedCat = r.cat; break; }
+          }
+          // Fallback: match against any live category name (including custom ones)
+          if (!matchedCat) {
+            const opts = [...catSel.options].map(o => o.value);
+            matchedCat = opts.find(v => {
+              const sub = (v.includes(":") ? v.split(":")[1] : v).trim().toLowerCase();
+              return sub.length >= 3 && lower.includes(sub);
+            }) || "";
+          }
+          if (matchedCat && [...catSel.options].some(o => o.value === matchedCat)) {
+            catSel.value = matchedCat;
+          }
         }
         document.getElementById("tx-note").value = text;
       };
