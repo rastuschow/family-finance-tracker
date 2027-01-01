@@ -604,6 +604,7 @@
 
     let db = null, stateDocRef = null, saveTimer = null, isRemoteUpdate = false;
     let insViewMode = "all", lastDeletedPolicy = null, hasSyncedOnce = false;
+    let dragCatState = { cadence: null, fromIdx: null };
 
     const fmt = (n) => "$" + Number(n || 0).toLocaleString("en-SG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const getLocalToday = () => {
@@ -618,15 +619,22 @@
       return m.includes("medisave") || m.includes("cpf");
     };
     const getAnnualizedPolicyAmount = (p) => p.cycle === "Monthly" ? Number(p.amount || 0) * 12 : Number(p.amount || 0);
+    const applyCategoryOrder = (cats, order) => {
+      if (!Array.isArray(order) || !order.length) return cats;
+      const set = new Set(cats);
+      const ordered = order.filter(c => set.has(c));
+      const rest = cats.filter(c => !ordered.includes(c));
+      return [...ordered, ...rest];
+    };
     const getAllMonthlyCats = () => {
       const hidden = new Set(state.hiddenMonthlyCategories || []);
-      const all = [...MONTHLY_OUTFLOW_CATEGORIES, ...(state.customMonthlyCategories || [])];
-      return [...new Set(all)].filter(c => !hidden.has(c));
+      const all = [...new Set([...MONTHLY_OUTFLOW_CATEGORIES, ...(state.customMonthlyCategories || [])])].filter(c => !hidden.has(c));
+      return applyCategoryOrder(all, state.monthlyCategoryOrder);
     };
     const getAllYearlyCats = () => {
       const hidden = new Set(state.hiddenYearlyCategories || []);
-      const all = [...YEARLY_OUTFLOW_CATEGORIES, ...(state.customYearlyCategories || [])];
-      return [...new Set(all)].filter(c => !hidden.has(c));
+      const all = [...new Set([...YEARLY_OUTFLOW_CATEGORIES, ...(state.customYearlyCategories || [])])].filter(c => !hidden.has(c));
+      return applyCategoryOrder(all, state.yearlyCategoryOrder);
     };
 
     function showToast(msg, type = "info") {
@@ -689,6 +697,8 @@
               if (!state.customYearlyCategories) state.customYearlyCategories = [];
               if (!state.hiddenMonthlyCategories) state.hiddenMonthlyCategories = [];
               if (!state.hiddenYearlyCategories) state.hiddenYearlyCategories = [];
+              if (!state.monthlyCategoryOrder) state.monthlyCategoryOrder = [];
+              if (!state.yearlyCategoryOrder) state.yearlyCategoryOrder = [];
               if (!state.transactions) state.transactions = [];
               if (!state.ringfenced) state.ringfenced = [];
               if (!state.insurance) state.insurance = [];
@@ -1108,11 +1118,24 @@
         mGrid.innerHTML = mCats.map((c, idx) => {
           const v = Number(state.budgets[c] || 0);
           totalMonthly += v;
-          return `<div class="p-3 rounded-xl border border-slate-200 bg-slate-50/50">
-            <div class="flex items-center justify-between gap-2 mb-1">
-              <label class="block text-xs font-medium text-slate-700 truncate" title="${c}">${c}</label>
-              <button type="button" onclick="window.deleteCategory('monthly', ${idx})" title="Delete category"
-                class="text-xs text-slate-400 hover:text-rose-600 font-bold leading-none px-1">×</button>
+          return `<div draggable="true"
+            ondragstart="window.onCatDragStart(event, 'monthly', ${idx})"
+            ondragover="window.onCatDragOver(event)"
+            ondrop="window.onCatDrop(event, 'monthly', ${idx})"
+            class="p-3 rounded-xl border border-slate-200 bg-slate-50/50 cursor-move hover:border-indigo-300 transition">
+            <div class="flex items-center justify-between gap-1.5 mb-1">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="text-slate-400 text-xs select-none" title="Drag to reorder">⋮⋮</span>
+                <label class="block text-xs font-medium text-slate-700 truncate" title="${c}">${c}</label>
+              </div>
+              <div class="flex items-center gap-0.5 shrink-0">
+                <button type="button" onclick="window.moveCategory('monthly', ${idx}, -1)" title="Move earlier" ${idx === 0 ? "disabled" : ""}
+                  class="text-xs text-slate-400 hover:text-indigo-600 disabled:opacity-30 font-bold leading-none px-1">←</button>
+                <button type="button" onclick="window.moveCategory('monthly', ${idx}, 1)" title="Move later" ${idx === mCats.length - 1 ? "disabled" : ""}
+                  class="text-xs text-slate-400 hover:text-indigo-600 disabled:opacity-30 font-bold leading-none px-1">→</button>
+                <button type="button" onclick="window.deleteCategory('monthly', ${idx})" title="Delete category"
+                  class="text-xs text-slate-400 hover:text-rose-600 font-bold leading-none px-1">×</button>
+              </div>
             </div>
             <input type="number" step="0.01" value="${v || ""}" placeholder="0.00"
               onchange="window.updateBudget('monthly', '${c.replace(/'/g, "\\'")}', this.value)"
@@ -1129,11 +1152,24 @@
         yGrid.innerHTML = yCats.map((c, idx) => {
           const v = Number(state.yearlyBudgets[c] || 0);
           totalYearly += v;
-          return `<div class="p-3 rounded-xl border border-slate-200 bg-slate-50/50">
-            <div class="flex items-center justify-between gap-2 mb-1">
-              <label class="block text-xs font-medium text-slate-700 truncate" title="${c}">${c}</label>
-              <button type="button" onclick="window.deleteCategory('yearly', ${idx})" title="Delete category"
-                class="text-xs text-slate-400 hover:text-rose-600 font-bold leading-none px-1">×</button>
+          return `<div draggable="true"
+            ondragstart="window.onCatDragStart(event, 'yearly', ${idx})"
+            ondragover="window.onCatDragOver(event)"
+            ondrop="window.onCatDrop(event, 'yearly', ${idx})"
+            class="p-3 rounded-xl border border-slate-200 bg-slate-50/50 cursor-move hover:border-indigo-300 transition">
+            <div class="flex items-center justify-between gap-1.5 mb-1">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="text-slate-400 text-xs select-none" title="Drag to reorder">⋮⋮</span>
+                <label class="block text-xs font-medium text-slate-700 truncate" title="${c}">${c}</label>
+              </div>
+              <div class="flex items-center gap-0.5 shrink-0">
+                <button type="button" onclick="window.moveCategory('yearly', ${idx}, -1)" title="Move earlier" ${idx === 0 ? "disabled" : ""}
+                  class="text-xs text-slate-400 hover:text-indigo-600 disabled:opacity-30 font-bold leading-none px-1">←</button>
+                <button type="button" onclick="window.moveCategory('yearly', ${idx}, 1)" title="Move later" ${idx === yCats.length - 1 ? "disabled" : ""}
+                  class="text-xs text-slate-400 hover:text-indigo-600 disabled:opacity-30 font-bold leading-none px-1">→</button>
+                <button type="button" onclick="window.deleteCategory('yearly', ${idx})" title="Delete category"
+                  class="text-xs text-slate-400 hover:text-rose-600 font-bold leading-none px-1">×</button>
+              </div>
             </div>
             <input type="number" step="0.01" value="${v || ""}" placeholder="0.00"
               onchange="window.updateBudget('yearly', '${c.replace(/'/g, "\\'")}', this.value)"
@@ -1235,12 +1271,14 @@
       if (!cat) return;
       if (cadence === "monthly") {
         state.customMonthlyCategories = (state.customMonthlyCategories || []).filter(c => c !== cat);
+        state.monthlyCategoryOrder = (state.monthlyCategoryOrder || []).filter(c => c !== cat);
         if (MONTHLY_OUTFLOW_CATEGORIES.includes(cat)) {
           state.hiddenMonthlyCategories = [...new Set([...(state.hiddenMonthlyCategories || []), cat])];
         }
         delete state.budgets[cat];
       } else {
         state.customYearlyCategories = (state.customYearlyCategories || []).filter(c => c !== cat);
+        state.yearlyCategoryOrder = (state.yearlyCategoryOrder || []).filter(c => c !== cat);
         if (YEARLY_OUTFLOW_CATEGORIES.includes(cat)) {
           state.hiddenYearlyCategories = [...new Set([...(state.hiddenYearlyCategories || []), cat])];
         }
@@ -1250,6 +1288,40 @@
       triggerAutoSave();
       renderAll();
       showToast(`Deleted "${cat}"`, "info");
+    };
+
+    function reorderCategory(cadence, fromIdx, toIdx) {
+      const list = cadence === "monthly" ? [...getAllMonthlyCats()] : [...getAllYearlyCats()];
+      if (fromIdx < 0 || toIdx < 0 || fromIdx >= list.length || toIdx >= list.length || fromIdx === toIdx) return;
+      const [moved] = list.splice(fromIdx, 1);
+      list.splice(toIdx, 0, moved);
+      if (cadence === "monthly") state.monthlyCategoryOrder = list;
+      else state.yearlyCategoryOrder = list;
+      updateCategoryDropdown();
+      triggerAutoSave();
+      renderAll();
+    }
+
+    window.moveCategory = function (cadence, idx, dir) {
+      reorderCategory(cadence, idx, idx + dir);
+    };
+
+    window.onCatDragStart = function (e, cadence, idx) {
+      dragCatState = { cadence, fromIdx: idx };
+      if (e.dataTransfer) e.dataTransfer.effectAllowed = "move";
+    };
+
+    window.onCatDragOver = function (e) {
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+    };
+
+    window.onCatDrop = function (e, cadence, toIdx) {
+      e.preventDefault();
+      if (dragCatState.cadence === cadence && dragCatState.fromIdx !== null) {
+        reorderCategory(cadence, dragCatState.fromIdx, toIdx);
+      }
+      dragCatState = { cadence: null, fromIdx: null };
     };
 
     window.deleteRingfence = function (id) {
