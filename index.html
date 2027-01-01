@@ -578,7 +578,7 @@
       "Home: Renovation & Maintenance",
       "Transportation: Repairs / Maintenance", "Transportation: Road Tax & Insurance",
       "Giving: Steven & Gwen", "Giving: Weddings & Baby Shower", "Giving: CNY",
-      "Giving: Birthdays", "Giving: Gifts",
+      "Giving: Birthdays (Yearly)", "Giving: Gifts",
       "Other: Holidays / Travel", "Other: Misc / Contingency"
     ];
 
@@ -593,6 +593,8 @@
       yearlyBudgets: {},
       customMonthlyCategories: [],
       customYearlyCategories: [],
+      hiddenMonthlyCategories: [],
+      hiddenYearlyCategories: [],
       monthlyCategoryOrder: [],
       yearlyCategoryOrder: [],
       transactions: [],
@@ -604,6 +606,10 @@
     let insViewMode = "all", lastDeletedPolicy = null, hasSyncedOnce = false;
 
     const fmt = (n) => "$" + Number(n || 0).toLocaleString("en-SG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const getLocalToday = () => {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    };
     const getMonthIdx = (d) => d && d.includes("-") ? parseInt(d.split("-")[1], 10) - 1 : new Date().getMonth();
     const getAccName = (id) => (ACCOUNTS.find(a => a.id === id) || {}).name || id || "-";
     const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
@@ -613,12 +619,14 @@
     };
     const getAnnualizedPolicyAmount = (p) => p.cycle === "Monthly" ? Number(p.amount || 0) * 12 : Number(p.amount || 0);
     const getAllMonthlyCats = () => {
+      const hidden = new Set(state.hiddenMonthlyCategories || []);
       const all = [...MONTHLY_OUTFLOW_CATEGORIES, ...(state.customMonthlyCategories || [])];
-      return [...new Set(all)];
+      return [...new Set(all)].filter(c => !hidden.has(c));
     };
     const getAllYearlyCats = () => {
+      const hidden = new Set(state.hiddenYearlyCategories || []);
       const all = [...YEARLY_OUTFLOW_CATEGORIES, ...(state.customYearlyCategories || [])];
-      return [...new Set(all)];
+      return [...new Set(all)].filter(c => !hidden.has(c));
     };
 
     function showToast(msg, type = "info") {
@@ -679,6 +687,8 @@
               if (!state.actualBalancesByMonth) state.actualBalancesByMonth = {};
               if (!state.customMonthlyCategories) state.customMonthlyCategories = [];
               if (!state.customYearlyCategories) state.customYearlyCategories = [];
+              if (!state.hiddenMonthlyCategories) state.hiddenMonthlyCategories = [];
+              if (!state.hiddenYearlyCategories) state.hiddenYearlyCategories = [];
               if (!state.transactions) state.transactions = [];
               if (!state.ringfenced) state.ringfenced = [];
               if (!state.insurance) state.insurance = [];
@@ -699,10 +709,11 @@
       }
     }
 
-    function computeExpectedBalances() {
+    function computeExpectedBalances(maxMonth = 11) {
       const bal = {};
       ACCOUNTS.forEach(a => { bal[a.id] = Number(state.startBalances[a.id] || 0); });
       (state.transactions || []).forEach(tx => {
+        if (getMonthIdx(tx.date) > maxMonth) return;
         const amt = Number(tx.amount || 0);
         if (tx.type === "Inflow" && bal[tx.account] !== undefined) bal[tx.account] += amt;
         else if (tx.type === "Outflow" && bal[tx.account] !== undefined) bal[tx.account] -= amt;
@@ -939,7 +950,7 @@
     function renderAccounts() {
       const m = Number(state.selectedMonth);
       setText("reconcile-heading", `${MONTHS[m]} Accounts & Bank Reconciliation`);
-      const expBal = computeExpectedBalances();
+      const expBal = computeExpectedBalances(m);
       const monthMap = (state.actualBalancesByMonth && state.actualBalancesByMonth[m]) || {};
       const tbody = document.getElementById("accounts-tbody");
       if (!tbody) return;
@@ -1094,11 +1105,15 @@
       let totalMonthly = 0;
       const mGrid = document.getElementById("setup-budgets-grid");
       if (mGrid) {
-        mGrid.innerHTML = mCats.map(c => {
+        mGrid.innerHTML = mCats.map((c, idx) => {
           const v = Number(state.budgets[c] || 0);
           totalMonthly += v;
           return `<div class="p-3 rounded-xl border border-slate-200 bg-slate-50/50">
-            <label class="block text-xs font-medium text-slate-700 mb-1 truncate" title="${c}">${c}</label>
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <label class="block text-xs font-medium text-slate-700 truncate" title="${c}">${c}</label>
+              <button type="button" onclick="window.deleteCategory('monthly', ${idx})" title="Delete category"
+                class="text-xs text-slate-400 hover:text-rose-600 font-bold leading-none px-1">×</button>
+            </div>
             <input type="number" step="0.01" value="${v || ""}" placeholder="0.00"
               onchange="window.updateBudget('monthly', '${c.replace(/'/g, "\\'")}', this.value)"
               class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-sm bg-white" />
@@ -1111,11 +1126,15 @@
       let totalYearly = 0;
       const yGrid = document.getElementById("setup-yearly-budgets-grid");
       if (yGrid) {
-        yGrid.innerHTML = yCats.map(c => {
+        yGrid.innerHTML = yCats.map((c, idx) => {
           const v = Number(state.yearlyBudgets[c] || 0);
           totalYearly += v;
           return `<div class="p-3 rounded-xl border border-slate-200 bg-slate-50/50">
-            <label class="block text-xs font-medium text-slate-700 mb-1 truncate" title="${c}">${c}</label>
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <label class="block text-xs font-medium text-slate-700 truncate" title="${c}">${c}</label>
+              <button type="button" onclick="window.deleteCategory('yearly', ${idx})" title="Delete category"
+                class="text-xs text-slate-400 hover:text-rose-600 font-bold leading-none px-1">×</button>
+            </div>
             <input type="number" step="0.01" value="${v || ""}" placeholder="0.00"
               onchange="window.updateBudget('yearly', '${c.replace(/'/g, "\\'")}', this.value)"
               class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-sm bg-white" />
@@ -1210,10 +1229,34 @@
       renderSetup();
     };
 
+    window.deleteCategory = function (cadence, idx) {
+      const list = cadence === "monthly" ? getAllMonthlyCats() : getAllYearlyCats();
+      const cat = list[idx];
+      if (!cat) return;
+      if (cadence === "monthly") {
+        state.customMonthlyCategories = (state.customMonthlyCategories || []).filter(c => c !== cat);
+        if (MONTHLY_OUTFLOW_CATEGORIES.includes(cat)) {
+          state.hiddenMonthlyCategories = [...new Set([...(state.hiddenMonthlyCategories || []), cat])];
+        }
+        delete state.budgets[cat];
+      } else {
+        state.customYearlyCategories = (state.customYearlyCategories || []).filter(c => c !== cat);
+        if (YEARLY_OUTFLOW_CATEGORIES.includes(cat)) {
+          state.hiddenYearlyCategories = [...new Set([...(state.hiddenYearlyCategories || []), cat])];
+        }
+        delete state.yearlyBudgets[cat];
+      }
+      updateCategoryDropdown();
+      triggerAutoSave();
+      renderAll();
+      showToast(`Deleted "${cat}"`, "info");
+    };
+
     window.deleteRingfence = function (id) {
       state.ringfenced = (state.ringfenced || []).filter(r => r.id !== id);
       triggerAutoSave();
       renderAll();
+      showToast("Ringfenced bucket removed", "info");
     };
 
     window.drawRingfence = function (id) {
@@ -1224,7 +1267,7 @@
       const acc = document.getElementById(`rf-draw-acc-${id}`)?.value || "joint_ocbc";
       const cat = document.getElementById(`rf-draw-cat-${id}`)?.value || "Savings: Unaccounted For";
       const note = document.getElementById(`rf-draw-note-${id}`)?.value || `Drawn from ${r.name}`;
-      const today = new Date().toISOString().split("T")[0];
+      const today = getLocalToday();
       r.amount = Math.max(0, Number(r.amount || 0) - amt);
       r.history = [...(r.history || []), { date: today, amount: amt, note }];
       state.transactions.push({
@@ -1318,8 +1361,8 @@
         const lower = text.toLowerCase();
         if (statusEl) statusEl.textContent = `Heard: "${text}"`;
 
-        // Amount
-        const amtMatch = text.match(/\$?\s*(\d+(?:\.\d{1,2})?)/);
+        // Amount (prioritize $ or dollar amounts before falling back to first number)
+        const amtMatch = text.match(/\$\s*(\d+(?:\.\d{1,2})?)/) || text.match(/(\d+(?:\.\d{1,2})?)\s*(?:dollars?|bucks?|sgd)/i) || text.match(/(\d+(?:\.\d{1,2})?)/);
         if (amtMatch) document.getElementById("tx-amount").value = amtMatch[1];
 
         // Type
@@ -1328,25 +1371,25 @@
         typeEl.value = isInflow ? "Inflow" : "Outflow";
         window.onTxTypeChange();
 
-        // Account
+        // Account (avoid matching "cash" inside "cashcard")
         const accEl = document.getElementById("tx-account");
         const accRules = [
-          { keys: ["joint"], id: "joint_ocbc" },
-          { keys: ["rastus dbs", "my dbs", "dbs"], id: "rastus_dbs" },
-          { keys: ["rastus ocbc"], id: "rastus_ocbc" },
-          { keys: ["rachel ocbc", "rachel"], id: "rachel_ocbc" },
-          { keys: ["petty cash", "petty", "cash"], id: "petty_cash" },
-          { keys: ["shalom cda"], id: "shalom_cda" },
-          { keys: ["shalom ocbc", "shalom"], id: "shalom_ocbc" },
-          { keys: ["micah cda"], id: "micah_cda" },
-          { keys: ["micah ocbc", "micah"], id: "micah_ocbc" },
-          { keys: ["asher cda"], id: "asher_cda" },
-          { keys: ["asher ocbc", "asher"], id: "asher_ocbc" }
+          { test: (s) => s.includes("joint"), id: "joint_ocbc" },
+          { test: (s) => s.includes("rastus dbs") || s.includes("my dbs") || /\bdbs\b/.test(s), id: "rastus_dbs" },
+          { test: (s) => s.includes("rastus ocbc"), id: "rastus_ocbc" },
+          { test: (s) => s.includes("rachel ocbc") || s.includes("rachel"), id: "rachel_ocbc" },
+          { test: (s) => s.includes("petty cash") || s.includes("petty") || (/\bcash\b/.test(s) && !s.includes("cashcard")), id: "petty_cash" },
+          { test: (s) => s.includes("shalom cda"), id: "shalom_cda" },
+          { test: (s) => s.includes("shalom ocbc") || s.includes("shalom"), id: "shalom_ocbc" },
+          { test: (s) => s.includes("micah cda"), id: "micah_cda" },
+          { test: (s) => s.includes("micah ocbc") || s.includes("micah"), id: "micah_ocbc" },
+          { test: (s) => s.includes("asher cda"), id: "asher_cda" },
+          { test: (s) => s.includes("asher ocbc") || s.includes("asher"), id: "asher_ocbc" }
         ];
         if (accEl) {
           let matchedAcc = "";
           for (const r of accRules) {
-            if (r.keys.some(k => lower.includes(k))) {
+            if (r.test(lower)) {
               matchedAcc = r.id;
               break;
             }
@@ -1429,7 +1472,7 @@
       state.selectedMonth = new Date().getMonth();
       populateStaticDropdowns();
       const txDate = document.getElementById("tx-date");
-      if (txDate) txDate.value = new Date().toISOString().split("T")[0];
+      if (txDate) txDate.value = getLocalToday();
 
       document.getElementById("unlock-form")?.addEventListener("submit", (e) => {
         e.preventDefault();
@@ -1515,8 +1558,17 @@
         const name = document.getElementById("cc-name").value.trim();
         if (!name) return;
         const full = `${grp}: ${name}`;
-        if (cad === "monthly") state.customMonthlyCategories = [...new Set([...(state.customMonthlyCategories || []), full])];
-        else state.customYearlyCategories = [...new Set([...(state.customYearlyCategories || []), full])];
+        if (cad === "monthly") {
+          state.hiddenMonthlyCategories = (state.hiddenMonthlyCategories || []).filter(c => c !== full);
+          if (!MONTHLY_OUTFLOW_CATEGORIES.includes(full)) {
+            state.customMonthlyCategories = [...new Set([...(state.customMonthlyCategories || []), full])];
+          }
+        } else {
+          state.hiddenYearlyCategories = (state.hiddenYearlyCategories || []).filter(c => c !== full);
+          if (!YEARLY_OUTFLOW_CATEGORIES.includes(full)) {
+            state.customYearlyCategories = [...new Set([...(state.customYearlyCategories || []), full])];
+          }
+        }
         e.target.reset();
         updateCategoryDropdown();
         triggerAutoSave();
